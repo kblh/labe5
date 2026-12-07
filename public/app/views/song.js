@@ -18,13 +18,14 @@ import {
   FONT_SIZE_MIN, FONT_SIZE_MAX,
 } from '../prefs.js';
 import { renderLine } from '../ui/chord-line.js';
-import { songViewModel, stepTranspose, safeHttpUrl } from './song-model.js';
+import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
+import { createWakeLockController } from '../wake-lock.js';
 
 export { songViewModel } from './song-model.js';
 
 const FONT_STEP = 2;
-// Autoscroll speeds in CSS px per second.
-const SPEEDS = [['1', 'Pomalu', 15], ['2', 'Středně', 30], ['3', 'Rychle', 55]];
+// Autoscroll speeds: control spec (CONTROLS) + CSS px per second.
+const SPEEDS = [[CONTROLS.speed1, 15], [CONTROLS.speed2, 30], [CONTROLS.speed3, 55]];
 const SECTION_LABELS = { verse: 'Sloka', chorus: 'Refrén', bridge: 'Bridge' };
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
@@ -35,10 +36,12 @@ function el(tag, className, text) {
   return e;
 }
 
-function button(text, { label, pressed, className } = {}) {
-  const b = el('button', className ? `tool-btn ${className}` : 'tool-btn', text);
+// spec = CONTROLS entry {text, label?}: visible text and accessible name come only from that table
+// (Label in Name is unit-tested there).
+function button(spec, { pressed, className } = {}) {
+  const b = el('button', className ? `tool-btn ${className}` : 'tool-btn', spec.text);
   b.type = 'button';
-  if (label) b.setAttribute('aria-label', label);
+  if (spec.label) b.setAttribute('aria-label', spec.label);
   if (pressed !== undefined) b.setAttribute('aria-pressed', String(Boolean(pressed)));
   return b;
 }
@@ -126,31 +129,31 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const toolbar = el('div', 'song-toolbar');
 
   // transposition
-  const down = button('−', { label: 'O půltón níž' });
-  const up = button('+', { label: 'O půltón výš' });
-  const reset = button('Původní tónina', { className: 'tool-text' });
+  const down = button(CONTROLS.down);
+  const up = button(CONTROLS.up);
+  const reset = button(CONTROLS.reset, { className: 'tool-text' });
   const tOut = el('output', 'transpose-value');
   tOut.setAttribute('aria-live', 'polite');
   tOut.setAttribute('aria-label', 'Posun v půltónech');
   toolbar.append(group('Transpozice', down, tOut, up, reset));
 
   // chords on/off
-  const chordsBtn = button('Akordy', { pressed: chordsVisible, className: 'tool-text' });
+  const chordsBtn = button(CONTROLS.chords, { pressed: chordsVisible, className: 'tool-text' });
   // font size
-  const smaller = button('A−', { label: 'Zmenšit písmo' });
-  const bigger = button('A+', { label: 'Zvětšit písmo' });
+  const smaller = button(CONTROLS.smaller);
+  const bigger = button(CONTROLS.bigger);
   toolbar.append(group('Zobrazení', chordsBtn, smaller, bigger));
 
   // reading helpers: wake lock (only when supported) + autoscroll
   const reading = [];
   let wakeBtn = null;
   if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
-    wakeBtn = button('Zámek obrazovky', { label: 'Zapnout zámek obrazovky', pressed: false, className: 'tool-text' });
+    wakeBtn = button(CONTROLS.wake, { pressed: false, className: 'tool-text' });
     reading.push(wakeBtn);
   }
-  const scrollBtn = button('Posouvat', { label: 'Automatické posouvání', pressed: false, className: 'tool-text' });
+  const scrollBtn = button(CONTROLS.scroll, { pressed: false, className: 'tool-text' });
   reading.push(scrollBtn);
-  const speedBtns = SPEEDS.map(([text, label]) => button(text, { label: `Rychlost posouvání: ${label}`, pressed: false }));
+  const speedBtns = SPEEDS.map(([spec]) => button(spec, { pressed: false }));
   const speedGroup = group('Rychlost posouvání', ...speedBtns);
   speedGroup.classList.add('tool-subgroup');
   reading.push(speedGroup);
@@ -195,7 +198,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   function renderLocked() {
     const box = el('div', 'song-locked');
     box.append(el('p', 'song-locked-title', 'Text je zamčený'));
-    const btn = el('button', 'song-unlock-btn', 'Odemknout');
+    const btn = el('button', 'song-unlock-btn', CONTROLS.unlock.text);
     btn.type = 'button';
     btn.addEventListener('click', async () => {
       try {
@@ -276,37 +279,18 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   bigger.addEventListener('click', () => changeFont(FONT_STEP));
   syncFont();
 
-  // --- wake lock ---
-  let wakeWanted = false;
-  let wakeLock = null;
-  const syncWake = () => wakeBtn?.setAttribute('aria-pressed', String(wakeWanted));
-  async function acquireWake() {
-    if (!wakeWanted || wakeLock || document.visibilityState !== 'visible') return;
-    try {
-      const lock = await navigator.wakeLock.request('screen');
-      if (destroyed || !wakeWanted) {
-        lock.release().catch(() => {});
-        return;
-      }
-      wakeLock = lock;
-      // released by the system when the page is hidden; re-acquired on visibilitychange
-      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
-    } catch {
-      // NotAllowedError (battery saver, policy, not visible): reset the toggle, no throw
-      wakeWanted = false;
-      syncWake();
-    }
-  }
-  function releaseWake() {
-    const lock = wakeLock;
-    wakeLock = null;
-    lock?.release().catch(() => {});
-  }
+  // --- wake lock --- (state machine in wake-lock.js: one request in flight, no orphaned locks)
+  const syncWake = () => wakeBtn?.setAttribute('aria-pressed', String(wake?.wanted ?? false));
+  const wake = wakeBtn
+    ? createWakeLockController({
+      request: () => navigator.wakeLock.request('screen'),
+      isVisible: () => document.visibilityState === 'visible',
+      onChange: syncWake, // request failed (NotAllowedError, battery saver): toggle reset
+    })
+    : null;
   wakeBtn?.addEventListener('click', () => {
-    wakeWanted = !wakeWanted;
+    wake.toggle();
     syncWake();
-    if (wakeWanted) acquireWake();
-    else releaseWake();
   });
 
   // --- autoscroll ---
@@ -328,7 +312,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     if (!scrolling) return;
     const dt = lastTs ? Math.min(ts - lastTs, 100) : 0; // clamp after a stall (tab switch, jank)
     lastTs = ts;
-    carry += (SPEEDS[speed][2] * dt) / 1000;
+    carry += (SPEEDS[speed][1] * dt) / 1000;
     const step = Math.trunc(carry);
     if (step) {
       carry -= step;
@@ -377,7 +361,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
 
   listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') stopScroll();
-    else acquireWake();
+    else wake?.onVisible();
   });
 
   // --- vault ---
@@ -390,8 +374,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     if (destroyed) return;
     destroyed = true;
     stopScroll();
-    wakeWanted = false;
-    releaseWake();
+    wake?.destroy();
     for (const c of cleanups.splice(0)) {
       try { c(); } catch { /* ignore */ }
     }

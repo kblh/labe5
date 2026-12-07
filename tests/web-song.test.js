@@ -130,6 +130,25 @@ test('DOM files never build HTML from strings', () => {
   }
 });
 
+// --- WCAG 2.5.3 Label in Name ---
+test('toolbar controls: visible text is contained in the accessible name', async () => {
+  const { CONTROLS } = await import('../public/app/views/song-model.js');
+  const entries = Object.entries(CONTROLS ?? {});
+  assert.ok(entries.length >= 10);
+  for (const [k, c] of entries) {
+    assert.ok(typeof c.text === 'string' && c.text, `${k} has visible text`);
+    if (c.label === undefined || c.symbol) continue; // no aria-label, or a pure symbol (− + A− A+)
+    // WCAG compares case-insensitively
+    assert.ok(c.label.toLocaleLowerCase('cs').includes(c.text.toLocaleLowerCase('cs')), `${k}: "${c.label}" contains "${c.text}"`);
+  }
+});
+
+test('song.js takes every button text and aria-label from CONTROLS', () => {
+  const src = readFileSync(new URL('../public/app/views/song.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /button\(['`]/, 'no inline button texts in song.js');
+  assert.doesNotMatch(src, /label: ['`]/, 'no inline aria-label strings in song.js');
+});
+
 test('main.js registers the song view and destroys the previous view', () => {
   const src = readFileSync(new URL('../public/app/main.js', import.meta.url), 'utf8');
   assert.match(src, /registerView\('song'/);

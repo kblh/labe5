@@ -72,6 +72,25 @@ export function songViewModel({ song, text, transpose, chordsVisible = true, aut
   return m;
 }
 
+// Visible text + accessible name of every song-view button (WCAG 2.5.3 Label in Name: when a control has
+// an aria-label, it must CONTAIN the visible text; tests/web-song.test.js checks this). `symbol: true`
+// marks pure-symbol buttons (− + A− A+) whose visible text is not a word, so they are exempt.
+// `label` undefined -> no aria-label, the visible text is the name.
+export const CONTROLS = {
+  down: { text: '−', label: 'O půltón níž', symbol: true },
+  up: { text: '+', label: 'O půltón výš', symbol: true },
+  reset: { text: 'Původní tónina' },
+  chords: { text: 'Akordy' },
+  smaller: { text: 'A−', label: 'Zmenšit písmo', symbol: true },
+  bigger: { text: 'A+', label: 'Zvětšit písmo', symbol: true },
+  wake: { text: 'Zámek obrazovky', label: 'Zapnout zámek obrazovky' },
+  scroll: { text: 'Posouvat', label: 'Posouvat automaticky' },
+  speed1: { text: '1', label: '1 – pomalu' },
+  speed2: { text: '2', label: '2 – středně' },
+  speed3: { text: '3', label: '3 – rychle' },
+  unlock: { text: 'Odemknout' },
+};
+
 // Next transposition after a ±1 step; a full octave (±12) folds back to 0.
 export function stepTranspose(n, delta) {
   const next = validShift(n) + delta;
