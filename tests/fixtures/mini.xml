@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<InetSongDb xmlns="http://zpevnik.net/InetSongDb.xsd">
+    <song>
+        <ID><![CDATA[jan-testovsky/ranni-konvice]]></ID>
+        <lang><![CDATA[cz]]></lang>
+        <songtext><![CDATA[[C]                 [G]
+1.Kocourek spinka na teple peci,
+[Ami]              [H7]   [B]
+  modra konvice tise brumla.
+
+  [C]          [Xyz]
+R.Hrnicek caje a kus chleba.]]></songtext>
+        <author><![CDATA[Jan Testovský]]></author>
+        <authorId><![CDATA[jan-testovsky]]></authorId>
+        <groupname><![CDATA[[velky_zpevnik]]]></groupname>
+        <title><![CDATA[Ranní konvice]]></title>
+        <step><![CDATA[-5]]></step>
+    </song>
+    <song>
+        <ID><![CDATA[k3x9]]></ID>
+        <lang><![CDATA[cz]]></lang>
+        <songtext><![CDATA[[D]       [B7]
+Zelena zahradka u plotu kvete,
+   [G]   [A]
+paraplicko & kalosky.]]></songtext>
+        <author><![CDATA[TESTOVSKY, Jan]]></author>
+        <authorId><![CDATA[x1]]></authorId>
+        <groupname><![CDATA[[akordy_texty]]]></groupname>
+        <title><![CDATA[Zahrádka ]]></title>
+        <step><![CDATA[24]]></step>
+    </song>
+    <song>
+        <ID><![CDATA[55501]]></ID>
+        <lang><![CDATA[cz]]></lang>
+        <songtext><![CDATA[[Emi]           [C]
+Pomalu plyne potucek lesem.]]></songtext>
+        <author><![CDATA[Rock]]></author>
+        <author><![CDATA[Kapela Neznámá]]></author>
+        <authorId><![CDATA[77]]></authorId>
+        <groupname><![CDATA[[supermusic]]]></groupname>
+        <title>Potůček &amp; les</title>
+        <youtube><![CDATA[http://www.youtube.com/embed/AbC_12-xYz9]]></youtube>
+    </song>
+    <playlists>
+        <playlist>
+            <ID><![CDATA[export]]></ID>
+            <title><![CDATA[Export]]></title>
+            <playlist_songs>
+                <playlist_song id='jan-testovsky/ranni-konvice' source_type='velky_zpevnik' />
+            </playlist_songs>
+        </playlist>
+    </playlists>
+</InetSongDb>
