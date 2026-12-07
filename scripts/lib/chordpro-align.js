@@ -290,7 +290,7 @@ export function importSong(raw) {
       if (!(e instanceof ChordProError)) throw e;
       const idx = e.line - 1;
       if (round > lines.length || neutral.has(idx) || !lines[idx]) {
-        throw new Error(`importSong: cannot make output parseable (${e.message})`);
+        throw new Error(`importSong: cannot make output parseable (${redactBrackets(e.message)})`);
       }
       neutral.add(idx);
       const bad = lines[idx];
