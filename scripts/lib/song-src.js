@@ -27,35 +27,45 @@ function loadValidSource(dataDir, id) {
   return src;
 }
 
-async function writeSealed(dataDir, key, src) {
-  const dir = join(dataDir, 'songs');
-  const file = join(dir, `${src.id}.md`);
+// Pure planning step: reads/decrypts the old file, encrypts if needed, never writes.
+// A decrypt/parse failure of an existing sealed file is an error, not "changed".
+async function planSealed(dataDir, key, src) {
+  const file = join(dataDir, 'songs', `${src.id}.md`);
   if (existsSync(file)) {
     const old = parseEntity('song', src.id, readFileSync(file, 'utf8'));
-    if (isBlob(old.fields.text) && isDeepStrictEqual(stripText(old.fields), stripText(src.fields)) && (await decryptWith(key, old.fields.text)) === src.body) {
-      return 'unchanged';
+    if (isBlob(old.fields.text)) {
+      const plain = await decryptWith(key, old.fields.text);
+      if (plain === src.body && isDeepStrictEqual(stripText(old.fields), stripText(src.fields))) return { file, content: null };
     }
   }
   const text = await encryptWith(key, src.body);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(file, serializeEntity({ type: 'song', fields: { ...stripText(src.fields), text }, body: '' }));
-  return 'written';
+  return { file, content: serializeEntity({ type: 'song', fields: { ...stripText(src.fields), text }, body: '' }) };
+}
+
+function commit(dataDir, plans) {
+  let written = 0;
+  for (const { file, content } of plans) {
+    if (content === null) continue;
+    mkdirSync(join(dataDir, 'songs'), { recursive: true });
+    writeFileSync(file, content);
+    written++;
+  }
+  return written;
 }
 
 export async function sealSong({ dataDir, id, key }) {
-  return writeSealed(dataDir, key, loadValidSource(dataDir, id));
+  const plan = await planSealed(dataDir, key, loadValidSource(dataDir, id));
+  return commit(dataDir, [plan]) ? 'written' : 'unchanged';
 }
 
 export async function sealAll(dataDir, gesture) {
   const ids = mdIds(join(dataDir, 'songs-src'));
   const sources = ids.map((id) => loadValidSource(dataDir, id)); // validate everything before writing anything
   const key = await deriveKey(gesture, loadSalt(dataDir));
-  let written = 0;
-  let unchanged = 0;
-  for (const src of sources) {
-    if ((await writeSealed(dataDir, key, src)) === 'written') written++;
-    else unchanged++;
-  }
+  const plans = [];
+  for (const src of sources) plans.push(await planSealed(dataDir, key, src)); // any failure aborts before writing
+  const written = commit(dataDir, plans);
+  const unchanged = plans.length - written;
   const have = new Set(ids);
   const orphans = mdIds(join(dataDir, 'songs')).filter((id) => !have.has(id));
   return { written, unchanged, orphans };

@@ -113,3 +113,14 @@ test('unseal refuses to overwrite a differing source unless forced', async () =>
   // identical source is fine without force
   assert.equal(await unsealAll(dir, G), 1);
 });
+
+test('sealAll with wrong gesture fails before writing anything (no mixed-key directory)', async () => {
+  const dir = setup({ m: [FM, BODY], n: ['title: N\n', '[C]n\n'] });
+  await sealAll(dir, G);
+  const snap = () => Object.fromEntries(readdirSync(join(dir, 'songs')).map((f) => [f, sealed(dir, f.slice(0, -3))]));
+  const prev = snap();
+  writeFileSync(join(dir, 'songs-src', 'a.md'), src('title: A\n', '[C]a\n'));
+  await assert.rejects(sealAll(dir, '8-5-2-1-0'), /wrong gesture or damaged text/);
+  assert.deepEqual(snap(), prev);
+  assert.ok(!existsSync(join(dir, 'songs', 'a.md')));
+});
