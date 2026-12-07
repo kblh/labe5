@@ -246,8 +246,8 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   font: inherit;
   font-size: var(--font-size-l);
   color: var(--text);
-  background: var(--surface-raised);
-  border: 2px solid var(--border);
+  background: transparent;
+  border: 1px solid var(--border);
   border-radius: var(--radius-m);
 }
 .home-search:focus-visible { border-color: var(--focus); outline-offset: 2px; }
@@ -309,11 +309,14 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
 .home-empty { font-size: var(--font-size-l); color: var(--text-muted); }
 
 .song-group-title {
-  margin-block: var(--space-5) var(--space-2);
-  font-size: var(--font-size-l);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-5) var(--space-1);
+  font-size: var(--font-size-h2);
   color: var(--accent);
-  border-block-end: 1px solid var(--border);
 }
+.song-group-title::after { content: ""; flex: 1; block-size: 1px; background: var(--hairline); }
 .song-items { list-style: none; margin: 0; padding: 0; }
 .song-link {
   display: flex;
@@ -325,10 +328,16 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   padding-inline: var(--space-1);
   color: var(--text);
   text-decoration: none;
-  border-radius: var(--radius-s);
+  border-block-end: 1px solid var(--hairline);
 }
-.song-link:hover .song-title { text-decoration: underline; }
-.song-authors { color: var(--text-muted); font-size: var(--font-size-s); }
+.song-link:hover .song-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.song-title { font-family: var(--font-display); font-size: var(--font-size-l); }
+.song-authors {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
 .song-groups--large .song-group {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 20rem;
@@ -349,10 +358,26 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   text-decoration: none;
   border-block-end: 1px solid var(--border);
 }
-.entity-link:hover .entity-name { text-decoration: underline; }
-.entity-count { color: var(--text-muted); font-size: var(--font-size-s); }
+.entity-link:hover .entity-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.entity-name { font-family: var(--font-display); font-size: var(--font-size-l); }
+.entity-count {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
 .list-back { margin-block: var(--space-2) 0; }
-.list-back a { display: inline-flex; align-items: center; min-block-size: var(--tap-target); }
+.list-back a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.list-back a:hover { color: var(--text); }
 .list-count { margin-block-start: 0; font-size: var(--font-size-s); }
 
 /* Unlock */
