@@ -3,6 +3,7 @@ import { loadData, buildStore } from './store.js';
 import { plural } from './text.js';
 import { renderNotFound } from './views/not-found.js';
 import { renderHome } from './views/home.js';
+import { renderSong } from './views/song.js';
 import { createVault } from './unlock.js';
 import { createKeyStore } from './key-store.js';
 import { createUnlockDialog } from './unlock-dialog.js';
@@ -19,7 +20,7 @@ let unlockDialog = null;
 const LOCKABLE = true; // false for a plain (dev fixture) vault, whose lock() is a no-op
 // decrypted song texts Map<id,string>, or null while locked
 const texts = () => (vault?.state === 'unlocked' ? vault.texts() : null);
-let current = null; // {route, id, handle} of the last rendered view; handle = {update, focus} if the view has them
+let current = null; // {route, id, handle} of the last rendered view; handle = {update, focus, destroy} if the view has them
 let firstRender = true;
 
 // --- theme ---
@@ -86,7 +87,6 @@ export function registerView(route, fn) { views.set(route, fn); }
 
 const PLACEHOLDERS = {
   home: ['Písně', s => [s.songs.length, 'píseň', 'písně', 'písní']],
-  song: ['Píseň', s => [s.songs.length, 'píseň', 'písně', 'písní']],
   authors: ['Autoři', s => [s.authors.length, 'autor', 'autoři', 'autorů']],
   author: ['Autor', s => [s.authors.length, 'autor', 'autoři', 'autorů']],
   playlists: ['Playlisty', s => [s.playlists.length, 'playlist', 'playlisty', 'playlistů']],
@@ -120,6 +120,26 @@ registerView('home', (container, { store, route }) => {
   return 'Písně';
 });
 let viewHandle = null;
+
+// Song detail keeps a handle: update() re-checks the vault in place, destroy() stops timers/wake lock.
+registerView('song', (container, { store, route, vault, requestUnlock }) => {
+  const handle = renderSong({ store, vault, requestUnlock, id: route.id, navigate });
+  container.replaceChildren(handle.el);
+  viewHandle = handle;
+  return handle.title;
+});
+
+// Lets the previous view release listeners, timers and wake locks before it is replaced.
+function destroyCurrent() {
+  const handle = current?.handle;
+  if (!handle) return;
+  current.handle = null;
+  try {
+    handle.destroy?.();
+  } catch (e) {
+    console.error(e);
+  }
+}
 
 // navigate(hash, {replace}): replace uses history.replaceState (no history entry) and renders directly,
 // since replaceState does not fire hashchange.
@@ -155,6 +175,7 @@ function render() {
   }
   const view = views.get(route.route) ?? renderNotFound;
   let title;
+  destroyCurrent();
   viewHandle = null;
   try {
     title = view(app, { store, route, vault, requestUnlock });
@@ -182,6 +203,7 @@ function render() {
 }
 
 function showError(heading, message) {
+  destroyCurrent();
   current = null;
   const box = document.createElement('div');
   box.className = 'error-state';

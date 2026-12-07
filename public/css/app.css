@@ -327,6 +327,126 @@ h1 { font-size: var(--font-size-xl); line-height: 1.25; margin-block: var(--spac
   75% { translate: 6px 0; }
 }
 
+/* Song detail */
+.song-header h1 { margin-block: var(--space-2) var(--space-1); text-wrap: balance; overflow-wrap: anywhere; }
+.song-back {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.song-back:hover { color: var(--text); }
+.song-authors-line { margin: 0; }
+.song-authors-line a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+}
+.song-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-block: var(--space-1);
+  font-size: var(--font-size-s);
+}
+.song-meta:empty { display: none; }
+.song-key[hidden] { display: none; }
+.song-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-s);
+}
+.song-tag { display: inline-flex; align-items: center; min-block-size: var(--tap-target); }
+
+/* Toolbar: not sticky on purpose (it wraps to several rows on phones and would cover the text). */
+.song-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-block: var(--space-3) var(--space-4);
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--border);
+}
+.tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.tool-subgroup { gap: 0; }
+.tool-subgroup .tool-btn { min-inline-size: var(--tap-target); padding-inline: var(--space-2); }
+.tool-btn { font-weight: 700; }
+.tool-text { font-weight: 400; }
+.tool-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+.tool-btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.transpose-value {
+  min-inline-size: 3ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.tool-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-2);
+}
+.tool-link[hidden] { display: none; }
+@media (forced-colors: active) {
+  .tool-btn[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; }
+}
+
+/* Song text: chords above syllables. Font size comes from prefs via --song-font-size (set inline). */
+.song-text {
+  font-size: var(--song-font-size, 20px); /* custom property set inline on .song by views/song.js */
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: var(--space-4);
+}
+.song-text:focus { outline: none; } /* programmatic focus after unlocking only */
+.part { margin-block: 0 1em; }
+.part-chorus {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--accent);
+  margin-inline-start: var(--space-1);
+}
+.part-bridge { padding-inline-start: var(--space-3); border-inline-start: 1px dashed var(--border); }
+.comment { margin-block: 0 0.75em; color: var(--text-muted); font-style: italic; }
+.song-line { white-space: pre-wrap; margin-block-end: 0.15em; }
+.song-line .lyric { color: var(--text); }
+/* Inline-block pair: its baseline is the lyric's (last line box), so lyrics of all segments share one
+   baseline with proportional fonts and the chord sits above its syllable. */
+.seg { display: inline-block; white-space: pre; vertical-align: baseline; }
+.seg > .chord {
+  display: block;
+  font-size: 0.9em;
+  line-height: 1.25;
+  padding-inline-end: 0.5ch; /* min gap between adjacent chords, also for chord-only segments */
+}
+.seg > .lyric { display: block; }
+.seg > .lyric:empty::after { content: "\00a0"; } /* keeps the lyric row for chord-only segments */
+.song-line--chords .seg > .lyric { display: none; } /* a line of chords only: no empty lyric row */
+
+.song-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-m);
+}
+.song-locked-title { margin: 0; color: var(--text-muted); }
+.song-unlock-btn { color: var(--accent); font-weight: 700; }
+.song-error { color: var(--danger); font-size: var(--font-size-m); }
+.song-empty { font-size: var(--font-size-m); }
+
 @media (min-width: 40rem) {
   .app-header { padding-inline: var(--space-5); }
   main { padding: var(--space-5); }
