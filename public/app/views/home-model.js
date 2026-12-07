@@ -18,6 +18,8 @@ export function homeModel({ store, query, texts }) {
   const q = String(query?.q ?? '');
   const mode = MODES.includes(query?.g) ? query.g : 'title';
   const all = availableLetters(store.songs);
+  // `l` is validated against letters of the FULL song set (not of the current results): the bar stays
+  // stable while typing and an active letter with no hits (available:false) remains clearable.
   const letter = all.includes(query?.l) ? query.l : null;
 
   const found = search(indexFor(store, texts), q); // rank order

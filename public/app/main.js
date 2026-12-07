@@ -100,7 +100,12 @@ function render() {
   const route = parseHash(location.hash);
   const sameView = current && current.route === route.route && current.id === route.id;
   if (sameView && current.handle?.update && app.contains(current.handle.el)) {
-    current.handle.update(route.query, texts);
+    try {
+      current.handle.update(route.query, texts);
+    } catch (e) {
+      console.error(e);
+      showError('Zobrazení selhalo', e.message);
+    }
     return;
   }
   const view = views.get(route.route) ?? renderNotFound;

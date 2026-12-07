@@ -122,6 +122,16 @@ test('XSS-ish query stays plain text in the model', () => {
   assert.equal(m.shown, 0);
 });
 
+test('l valid for the full set but absent from results: pinned semantics', () => {
+  const m = homeModel({ store, query: { q: 'zimni', l: 'A' } });
+  assert.equal(m.letter, 'A');
+  assert.deepEqual(m.letters.map(l => l.letter), ['A', 'C', 'Ch', 'Z']);
+  assert.deepEqual(m.letters.find(l => l.active), { letter: 'A', active: true, available: false });
+  assert.deepEqual(m.groups, []);
+  assert.equal(m.shown, 0);
+  assert.equal(m.total, 6);
+});
+
 test('views and ui never use HTML-string injection', () => {
   const root = new URL('../public/app/', import.meta.url);
   const files = [];

@@ -12,6 +12,7 @@ import { plural } from '../text.js';
 import { availableLetters } from '../filters.js';
 import { createLetterBar } from '../ui/letter-bar.js';
 import { renderSongList } from '../ui/song-list.js';
+import { createDebouncer, shouldApplyDraft } from '../debounce.js';
 import { homeModel } from './home-model.js';
 
 const DEBOUNCE_MS = 150;
@@ -32,7 +33,6 @@ function statusText(m) {
 
 export function renderHome({ store, query, texts, navigate }) {
   let state = { query: query ?? {}, texts: texts ?? null };
-  let timer = 0;
 
   const root = el('div', 'home');
   root.append(el('h1', 'visually-hidden', 'Písně'));
@@ -55,15 +55,16 @@ export function renderHome({ store, query, texts, navigate }) {
   const draft = () => ({ ...state.query, q: input.value });
   const go = (q, opts) => navigate(buildHash('home', { query: q }), opts);
 
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => go(draft(), { replace: true }), DEBOUNCE_MS);
+  // Guarded: a stale timer must not rewrite the hash after the view was left or the URL changed.
+  const debouncer = createDebouncer(DEBOUNCE_MS, () => {
+    if (shouldApplyDraft({ connected: root.isConnected, hash: location.hash })) go(draft(), { replace: true });
   });
+  input.addEventListener('input', () => debouncer.schedule());
 
   const letterBar = createLetterBar({
     letters: availableLetters(store.songs).map(letter => ({ letter })),
     onToggle: (letter, wasActive) => {
-      clearTimeout(timer);
+      debouncer.cancel();
       go({ ...draft(), l: wasActive ? '' : letter });
     },
   });
@@ -81,7 +82,7 @@ export function renderHome({ store, query, texts, navigate }) {
     r.value = value;
     r.addEventListener('change', () => {
       if (!r.checked) return;
-      clearTimeout(timer);
+      debouncer.cancel();
       go({ ...draft(), g: value === 'title' ? '' : value });
     });
     radios.set(value, r);
@@ -100,6 +101,8 @@ export function renderHome({ store, query, texts, navigate }) {
   function update(nextQuery, nextTexts) {
     state = { query: nextQuery ?? {}, texts: nextTexts === undefined ? state.texts : nextTexts };
     const m = homeModel({ store, query: state.query, texts: state.texts });
+    // Incoming query differs from the box (history back etc.): a pending draft is stale.
+    if (input.value !== m.q) debouncer.cancel();
     if (input.value !== m.q) input.value = m.q; // e.g. history back; no-op while typing
     letterBar.update(m.letters);
     radios.get(m.mode).checked = true;
