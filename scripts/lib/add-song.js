@@ -16,6 +16,23 @@ import { parseChord } from '../../public/app/chord/notation.js';
 
 export const DEFAULT_ALIASES = join(dirname(fileURLToPath(import.meta.url)), '..', 'author-aliases.json');
 
+/** Comparison key for a source URL: no scheme, fragment, tracking params, `www.` or trailing slash. */
+export function normalizeSourceUrl(url) {
+  const raw = String(url ?? '').trim();
+  if (!raw) return '';
+  let u;
+  try {
+    u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return raw.toLowerCase();
+  }
+  const keep = [...u.searchParams].filter(([k]) => !/^utm_/i.test(k) && !['fbclid', 'gclid'].includes(k.toLowerCase()));
+  keep.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const q = keep.length ? `?${new URLSearchParams(keep)}` : '';
+  const host = u.host.toLowerCase().replace(/^www\./, '');
+  return `${host}${u.pathname.replace(/\/+$/, '')}${q}`;
+}
+
 const usesB = (c) => {
   const p = parseChord(c);
   return Boolean(p && (p.root === 'B' || p.bass === 'B'));
@@ -57,11 +74,12 @@ function planAuthors(dataDir, names, aliases) {
   return { ids, created, newAuthors };
 }
 
-export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAULT_ALIASES }) {
+export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAULT_ALIASES, seal = sealSong }) {
   const title = String(meta?.title ?? '').trim();
   if (!title) throw new Error('title is required');
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('song text is empty');
   const source = String(meta.source ?? '').trim();
+  const sourceKey = normalizeSourceUrl(source);
 
   const aliases = loadAliases(aliasesPath);
   const { ids: authorIds, created, newAuthors } = planAuthors(dataDir, meta.authors ?? [], aliases);
@@ -70,7 +88,7 @@ export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAU
   // duplicates: checked before anything is written
   const existing = existingSongs(dataDir);
   for (const [id, f] of existing) {
-    if (source && f.source && String(f.source).trim() === source) throw new Error(`a song with the same source already exists (${id})`);
+    if (sourceKey && f.source && normalizeSourceUrl(f.source) === sourceKey) throw new Error(`a song with the same source already exists (${id})`);
     if (normalizeName(String(f.title ?? '')) === normalizeName(title) && ((f.authors ?? [])[0] ?? '') === firstAuthor) {
       throw new Error(`song already exists: ${id} (same title and first author)`);
     }
@@ -95,6 +113,8 @@ export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAU
     youtube: meta.youtube,
   };
   const files = [];
+  const sealedFile = join(dataDir, 'songs', `${slug}.md`);
+  const sealedBefore = existsSync(sealedFile);
   try {
     for (const a of created) {
       const f = join(dataDir, 'authors', `${a.id}.md`);
@@ -106,9 +126,10 @@ export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAU
     mkdirSync(dirname(srcFile), { recursive: true });
     writeFileSync(srcFile, serializeEntity({ type: 'song', fields, body: text + '\n' }));
     files.push(srcFile);
-    await sealSong({ dataDir, id: slug, key });
+    await seal({ dataDir, id: slug, key });
   } catch (e) {
     for (const f of files) rmSync(f, { force: true });
+    if (!sealedBefore) rmSync(sealedFile, { force: true });
     throw e;
   }
   return { id: slug, issues, ambiguousB, newAuthors };

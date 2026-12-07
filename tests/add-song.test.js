@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadSalt } from '../scripts/lib/keys.js';
-import { addSong } from '../scripts/lib/add-song.js';
+import { addSong, normalizeSourceUrl } from '../scripts/lib/add-song.js';
 
 const G = '0-1-2-5-8';
 const LYR = 'Zlatozelenyplamen';
@@ -107,12 +107,54 @@ test('missing salt: error, nothing written', async () => {
   assert.deepEqual(listing(ctx.dir), []);
 });
 
-test('seal failure rolls back source and new authors', async () => {
+test('seal failure rolls back fresh files, keeps pre-existing ones', async () => {
   const ctx = setup();
-  writeFileSync(join(ctx.dir, 'songs'), 'not a directory'); // sealing cannot create songs/
+  await add(ctx, { title: 'Stara', authors: ['Jan Novák', 'Old Author'], source: 'https://e.org/old' });
+  const snap = (f) => readFileSync(join(ctx.dir, f));
+  const keep = ['authors/jan-novak.md', 'authors/old-author.md', 'songs-src/stara.md', 'songs/stara.md'];
+  const before = Object.fromEntries(keep.map((f) => [f, snap(f)]));
+  const listBefore = listing(ctx.dir);
+  const failing = async ({ dataDir, id }) => {
+    writeFileSync(join(dataDir, 'songs', `${id}.md`), 'partial'); // seal dies after a partial write
+    throw new Error('seal boom');
+  };
+  await assert.rejects(
+    addSong({ dataDir: ctx.dir, meta: { title: 'Nova', authors: ['Old Author', 'Petr Svoboda'] }, raw: RAW, gesture: G, aliasesPath: ctx.aliasesPath, seal: failing }),
+    /seal boom/,
+  );
+  assert.deepEqual(listing(ctx.dir), listBefore);
+  for (const f of keep) assert.deepEqual(snap(f), before[f]);
+  assert.ok(!existsSync(join(ctx.dir, 'authors', 'petr-svoboda.md')));
+  assert.ok(!existsSync(join(ctx.dir, 'songs-src', 'nova.md')));
+  assert.ok(!existsSync(join(ctx.dir, 'songs', 'nova.md')));
+});
+
+test('title duplicate check ignores case and diacritics', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'Píseň', authors: ['Jan Novák'] });
   const before = listing(ctx.dir);
-  await assert.rejects(add(ctx, { title: 'X', authors: ['Petr Svoboda'] }));
+  await assert.rejects(add(ctx, { title: 'pisen', authors: ['Jan Novák'] }), /exist/i);
   assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('normalizeSourceUrl strips noise', () => {
+  const n = normalizeSourceUrl;
+  const base = n('https://example.org/a/b');
+  for (const u of ['http://example.org/a/b', 'https://www.example.org/a/b/', 'https://EXAMPLE.org/a/b#frag', 'https://example.org/a/b?utm_source=x&fbclid=1&gclid=2', ' example.org/a/b ']) {
+    assert.equal(n(u), base, u);
+  }
+  assert.notEqual(n('https://example.org/a/b?id=1'), base);
+  assert.equal(n('https://example.org/a?b=2&a=1'), n('https://example.org/a?a=1&b=2'));
+  assert.equal(n(''), '');
+});
+
+test('duplicate source detected through URL variants, stored source untouched', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'A', authors: ['Jan Novák'], source: 'https://www.e.org/p/?utm_source=z#top' });
+  const before = listing(ctx.dir);
+  await assert.rejects(add(ctx, { title: 'B', authors: ['Jan Novák'], source: 'http://e.org/p' }), /source/);
+  assert.deepEqual(listing(ctx.dir), before);
+  assert.match(readFileSync(join(ctx.dir, 'songs-src', 'a.md'), 'utf8'), /utm_source=z#top/);
 });
 
 test('ambiguous B reported for B without H', async () => {
