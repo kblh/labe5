@@ -226,6 +226,27 @@ h1 { font-size: var(--font-size-xl); line-height: 1.25; margin-block: var(--spac
   contain-intrinsic-block-size: auto 20rem;
 }
 
+/* Authors / playlists / tags */
+.entity-items { list-style: none; margin: 0; padding: 0; }
+.entity-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  min-block-size: var(--tap-target);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-1);
+  color: var(--text);
+  text-decoration: none;
+  border-block-end: 1px solid var(--border);
+}
+.entity-link:hover .entity-name { text-decoration: underline; }
+.entity-count { color: var(--text-muted); font-size: var(--font-size-s); }
+.list-back { margin-block: var(--space-2) 0; }
+.list-back a { display: inline-flex; align-items: center; min-block-size: var(--tap-target); }
+.list-count { margin-block-start: 0; font-size: var(--font-size-s); }
+
 /* Unlock */
 .unlock-banner {
   display: block;

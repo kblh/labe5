@@ -1,9 +1,14 @@
 import { parseHash } from './router.js';
 import { loadData, buildStore } from './store.js';
-import { plural } from './text.js';
 import { renderNotFound } from './views/not-found.js';
 import { renderHome } from './views/home.js';
 import { renderSong } from './views/song.js';
+import { renderAuthors } from './views/authors.js';
+import { renderAuthor } from './views/author.js';
+import { renderPlaylists } from './views/playlists.js';
+import { renderPlaylist } from './views/playlist.js';
+import { renderTags } from './views/tags.js';
+import { renderTag } from './views/tag.js';
 import { createVault } from './unlock.js';
 import { createKeyStore } from './key-store.js';
 import { createUnlockDialog } from './unlock-dialog.js';
@@ -85,31 +90,20 @@ const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise((r) => set
 const views = new Map();
 export function registerView(route, fn) { views.set(route, fn); }
 
-const PLACEHOLDERS = {
-  home: ['Písně', s => [s.songs.length, 'píseň', 'písně', 'písní']],
-  authors: ['Autoři', s => [s.authors.length, 'autor', 'autoři', 'autorů']],
-  author: ['Autor', s => [s.authors.length, 'autor', 'autoři', 'autorů']],
-  playlists: ['Playlisty', s => [s.playlists.length, 'playlist', 'playlisty', 'playlistů']],
-  playlist: ['Playlist', s => [s.playlists.length, 'playlist', 'playlisty', 'playlistů']],
-  tags: ['Tagy', s => [s.tags.length, 'tag', 'tagy', 'tagů']],
-  tag: ['Tag', s => [s.tags.length, 'tag', 'tagy', 'tagů']],
-};
-
-function placeholder(route) {
-  const [title, count] = PLACEHOLDERS[route];
-  return (container, ctx) => {
-    const [n, one, few, many] = count(ctx.store);
-    const h = document.createElement('h1');
-    h.textContent = title;
-    const p = document.createElement('p');
-    p.className = 'muted';
-    p.textContent = `route: ${route}${ctx.route.id ? ` (${ctx.route.id})` : ''} – ${n} ${plural(n, one, few, many)}`;
-    container.replaceChildren(h, p);
-    return title;
+// List/detail views return an element whose dataset.title is the document title part.
+function listView(render) {
+  return (container, { store, route }) => {
+    const el = render({ store, id: route.id, navigate });
+    container.replaceChildren(el);
+    return el.dataset.title;
   };
 }
-
-for (const r of Object.keys(PLACEHOLDERS)) registerView(r, placeholder(r));
+registerView('authors', listView(renderAuthors));
+registerView('author', listView(renderAuthor));
+registerView('playlists', listView(renderPlaylists));
+registerView('playlist', listView(renderPlaylist));
+registerView('tags', listView(renderTags));
+registerView('tag', listView(renderTag));
 registerView('notfound', renderNotFound);
 
 // Home keeps a live handle so query-only hash changes update it in place (no re-render, input keeps focus).
