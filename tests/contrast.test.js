@@ -25,6 +25,8 @@ function tokens(theme) {
 const PAIRS = [
   ['--text', '--surface'], ['--text-muted', '--surface'], ['--chord', '--surface'],
   ['--accent', '--surface'], ['--text', '--surface-raised'],
+  ['--text-muted', '--surface-raised'], ['--accent', '--surface-raised'],
+  ['--surface', '--accent'], ['--surface', '--text'], // inverted active / primary states
 ];
 
 test('contrast helper sanity', () => {
