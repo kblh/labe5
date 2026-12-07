@@ -4,10 +4,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { deriveKey, encryptWith } from '../public/app/crypto.js';
+import { deriveKey, encryptWith, toB64 } from '../public/app/crypto.js';
 import { validate } from '../scripts/lib/validate.js';
 import { buildData } from '../scripts/lib/build-data.js';
 import { build } from '../scripts/build.js';
+import { readSalt } from '../scripts/lib/keys.js';
 
 const SALT = new Uint8Array(16).fill(3);
 const SECRET = 'Zlatozelenyplamen';
@@ -21,8 +22,9 @@ const author = (id, fields = {}) => ({ type: 'author', id, fields: { name: id, .
 const playlist = (id, fields = {}) => ({ type: 'playlist', id, fields: { name: id, songs: [], ...fields }, body: '' });
 const tag = (id, fields = {}) => ({ type: 'tag', id, fields: { name: id, ...fields }, body: '' });
 
-function fixture(files) {
+function fixture(files, { salt = toB64(SALT) + '\n' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'build-'));
+  if (salt !== null) files = { '_meta/salt': salt, ...files };
   for (const [rel, content] of Object.entries(files)) {
     mkdirSync(join(dir, rel, '..'), { recursive: true });
     writeFileSync(join(dir, rel), content);
@@ -132,5 +134,34 @@ test('CLI success prints summary', () => {
   const r = spawnSync(process.execPath, ['scripts/build.js', dir, out], { encoding: 'utf8' });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /built .*data\.json: 1 songs, 0 authors, 0 playlists/);
-  assert.ok(existsSync(join(dir, '_meta', 'salt')));
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).meta.salt, toB64(SALT));
+});
+
+test('missing salt: CLI exits 1, no output, no salt created', () => {
+  const dir = fixture({ 'songs/a.md': songMd('A') }, { salt: null });
+  const out = join(dir, 'data.json');
+  const r = spawnSync(process.execPath, ['scripts/build.js', dir, out], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /salt missing/);
+  assert.ok(!existsSync(out));
+  assert.ok(!existsSync(join(dir, '_meta', 'salt')));
+  assert.ok(!existsSync(join(dir, '_meta')));
+});
+
+test('corrupt or short salt: build fails without output', () => {
+  for (const bad of ['AAAA\n', '***\n', '']) {
+    const dir = fixture({ 'songs/a.md': songMd('A') }, { salt: bad });
+    const out = join(dir, 'data.json');
+    const res = build({ dataDir: dir, out });
+    assert.equal(res.ok, false);
+    assert.match(res.errors[0], /corrupt/);
+    assert.ok(!existsSync(out));
+  }
+});
+
+test('readSalt reads 16 bytes and never creates', () => {
+  assert.deepEqual(readSalt(fixture({})), SALT);
+  const empty = mkdtempSync(join(tmpdir(), 'build-'));
+  assert.throws(() => readSalt(empty), /missing/);
+  assert.ok(!existsSync(join(empty, '_meta')));
 });

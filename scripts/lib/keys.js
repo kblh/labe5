@@ -3,6 +3,20 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gestureKey, toB64, fromB64 } from '../../public/app/crypto.js';
 
+// Read-only: never creates anything. Used by build.
+export function readSalt(dataDir) {
+  const file = join(dataDir, '_meta', 'salt');
+  if (!existsSync(file)) throw new Error(`${file} missing – run npm run seal first`);
+  let salt;
+  try {
+    salt = fromB64(readFileSync(file, 'utf8').trim());
+  } catch {
+    throw new Error(`${file} is corrupt – expected 16 bytes base64url`);
+  }
+  if (salt.length !== 16) throw new Error(`${file} is corrupt – expected 16 bytes, got ${salt.length}`);
+  return salt;
+}
+
 export function loadSalt(dataDir) {
   const file = join(dataDir, '_meta', 'salt');
   if (existsSync(file)) return fromB64(readFileSync(file, 'utf8').trim());

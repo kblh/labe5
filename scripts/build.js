@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadAll } from './lib/entity-file.js';
-import { loadSalt } from './lib/keys.js';
+import { readSalt } from './lib/keys.js';
 import { validate } from './lib/validate.js';
 import { buildData } from './lib/build-data.js';
 import { toB64 } from '../public/app/crypto.js';
@@ -12,7 +12,13 @@ export function build({ dataDir = 'labe5-data', out = 'public/data.json' } = {})
   const entities = loadAll(dataDir);
   const errors = validate(entities);
   if (errors.length) return { ok: false, errors };
-  const data = buildData(entities, { salt: toB64(loadSalt(dataDir)) });
+  let salt;
+  try {
+    salt = toB64(readSalt(dataDir));
+  } catch (e) {
+    return { ok: false, errors: [e.message] };
+  }
+  const data = buildData(entities, { salt });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
   return { ok: true, errors, data, out };
