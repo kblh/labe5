@@ -508,6 +508,7 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   text-transform: uppercase;
 }
 .song-meta:empty { display: none; }
+.song-key { text-transform: none; } /* chord case matters: Am is minor, AM would read as major */
 .song-key[hidden] { display: none; }
 .song-tags {
   display: flex;
@@ -544,6 +545,7 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
 .tool-subgroup { gap: 0; }
 .tool-subgroup .tool-btn { min-inline-size: var(--tap-target); padding-inline: var(--space-2); }
 .tool-btn { font-weight: 700; }
+.tool-symbol { font-size: var(--font-size-m); text-transform: none; letter-spacing: 0; }
 .tool-text { font-weight: 400; }
 .tool-btn[aria-pressed="true"] {
   background: var(--accent);

@@ -42,3 +42,24 @@ for (const [name, re] of [
 test('every font-family uses a font token', () => {
   for (const m of css.matchAll(/font-family:\s*([^;]+);/g)) assert.match(m[1], /^var\(--font-/);
 });
+
+function rule(sel) {
+  const esc = sel.replace(/[.\[\]="]/g, '\\$&');
+  const m = css.match(new RegExp(`(?:^|\\n)${esc}\\s*\\{([^}]*)\\}`));
+  return m?.[1] ?? '';
+}
+
+test('song key is not uppercased (Am must not read as AM)', () => {
+  assert.match(rule('.song-key'), /text-transform:\s*none/);
+});
+
+test('symbol buttons (− + A− A+) keep a readable size and case', () => {
+  const r = rule('.tool-symbol');
+  assert.match(r, /font-size:\s*var\(--font-size-m\)/);
+  assert.match(r, /text-transform:\s*none/);
+});
+
+test('song view marks symbol buttons with tool-symbol', () => {
+  const src = readFileSync(new URL('../public/app/views/song.js', import.meta.url), 'utf8');
+  assert.match(src, /spec\.symbol[^\n]*tool-symbol|tool-symbol[^\n]*spec\.symbol/);
+});

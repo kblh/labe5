@@ -42,6 +42,7 @@ function el(tag, className, text) {
 function button(spec, { pressed, className } = {}) {
   const b = el('button', className ? `tool-btn ${className}` : 'tool-btn', spec.text);
   b.type = 'button';
+  if (spec.symbol) b.classList.add('tool-symbol');
   if (spec.label) b.setAttribute('aria-label', spec.label);
   if (pressed !== undefined) b.setAttribute('aria-pressed', String(Boolean(pressed)));
   return b;
