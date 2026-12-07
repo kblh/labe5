@@ -24,6 +24,13 @@ test('round-trip with fixed key order', () => {
   assert.deepEqual(back, { ...e, fields: { title: 'Boty', authors: ['jarek-nohavica'], key: 'Am', capo: 2, tags: ['tramp'], text: 'x' } });
 });
 
+test('--- inside a value does not truncate frontmatter; empty frontmatter parses', () => {
+  const e = { type: 'song', id: 'ona', fields: { title: 'Ona --- on', key: 'Am' }, body: 'text\n---\nvic\n' };
+  assert.deepEqual(parseEntity('song', 'ona', serializeEntity(e)), e);
+  assert.deepEqual(parseEntity('song', 'ona', '---\ntitle: Ona --- on\n---\nb\n').fields, { title: 'Ona --- on' });
+  assert.deepEqual(parseEntity('song', 'x', '---\n---\nb\n'), { type: 'song', id: 'x', fields: {}, body: 'b\n' });
+});
+
 test('parseEntity throws without frontmatter', () => {
   assert.throws(() => parseEntity('song', 'x', 'no fm'), /missing frontmatter/);
 });

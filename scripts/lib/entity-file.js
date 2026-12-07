@@ -21,9 +21,9 @@ export function serializeEntity(e) {
 }
 
 export function parseEntity(type, id, text) {
-  const m = text.match(/^---\n([\s\S]*?)\n?---\n?([\s\S]*)$/);
+  const m = text.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)([\s\S]*)$/);
   if (!m) throw new Error(`${type}/${id}: missing frontmatter`);
-  const fields = YAML.parse(m[1]) ?? {};
+  const fields = YAML.parse(m[1] ?? '') ?? {};
   const body = m[2].replace(/^\n/, '');
   return { type, id, fields, body };
 }
