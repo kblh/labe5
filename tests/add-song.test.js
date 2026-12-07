@@ -1,0 +1,124 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadSalt } from '../scripts/lib/keys.js';
+import { addSong } from '../scripts/lib/add-song.js';
+
+const G = '0-1-2-5-8';
+const LYR = 'Zlatozelenyplamen';
+const RAW = `[C]       [G]\n${LYR} nad mestem\n[Am]      [F]\nzpiva ptak ano\n`;
+
+const ALIASES = {
+  authors: [{ id: 'jan-novak', name: 'Jan Novák', sort: 'Novák Jan', aliases: ['Novak J.'] }],
+  ignore: ['Rock'],
+  split: {},
+};
+
+function setup({ salt = true } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'addsong-'));
+  if (salt) loadSalt(dir);
+  const aliasesPath = join(mkdtempSync(join(tmpdir(), 'aliases-')), 'aliases.json');
+  writeFileSync(aliasesPath, JSON.stringify(ALIASES));
+  return { dir, aliasesPath };
+}
+const listing = (dir) => {
+  const out = [];
+  const walk = (d, p) => {
+    for (const n of readdirSync(d, { withFileTypes: true })) {
+      if (n.isDirectory()) walk(join(d, n.name), `${p}${n.name}/`);
+      else out.push(`${p}${n.name}`);
+    }
+  };
+  walk(dir, '');
+  return out.sort();
+};
+const add = (ctx, meta, raw = RAW) => addSong({ dataDir: ctx.dir, meta, raw, gesture: G, aliasesPath: ctx.aliasesPath });
+
+test('creates sealed song and readable source', async () => {
+  const ctx = setup();
+  const r = await add(ctx, { title: 'Písnička o psovi', authors: ['Jan Novák'], source: 'https://e.org/1', key: 'C', tags: ['t1'] });
+  assert.equal(r.id, 'pisnicka-o-psovi');
+  assert.ok(Array.isArray(r.issues));
+  assert.deepEqual(r.newAuthors, []);
+  const sealed = readFileSync(join(ctx.dir, 'songs', `${r.id}.md`), 'utf8');
+  assert.ok(!sealed.includes(LYR));
+  assert.match(sealed, /title: Písnička o psovi/);
+  const src = readFileSync(join(ctx.dir, 'songs-src', `${r.id}.md`), 'utf8');
+  assert.ok(src.includes('[C]Zlato'));
+  assert.match(src, /authors:\n {2}- jan-novak/);
+  assert.match(src, /source: https:\/\/e.org\/1/);
+  assert.ok(existsSync(join(ctx.dir, 'authors', 'jan-novak.md')));
+});
+
+test('duplicate source throws and writes nothing', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'A', authors: ['Jan Novák'], source: 'https://e.org/1' });
+  const before = listing(ctx.dir);
+  await assert.rejects(add(ctx, { title: 'Jina', authors: ['Neznamy Autor'], source: 'https://e.org/1' }), /source/);
+  assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('same title and author throws', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'Pisen', authors: ['Jan Novák'] });
+  const before = listing(ctx.dir);
+  await assert.rejects(add(ctx, { title: 'Pisen', authors: ['Novak J.'] }), /exist/i);
+  assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('same title other author gets distinct slug with hint', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'Pisen', authors: ['Jan Novák'] });
+  const r = await add(ctx, { title: 'Pisen', authors: ['Petr Svoboda'] });
+  assert.equal(r.id, 'pisen-petr-svoboda');
+  assert.ok(existsSync(join(ctx.dir, 'songs', 'pisen-petr-svoboda.md')));
+});
+
+test('unknown author is created and reported', async () => {
+  const ctx = setup();
+  const r = await add(ctx, { title: 'X', authors: ['Petr Svoboda'] });
+  assert.deepEqual(r.newAuthors, ['Petr Svoboda']);
+  const a = readFileSync(join(ctx.dir, 'authors', 'petr-svoboda.md'), 'utf8');
+  assert.match(a, /name: Petr Svoboda/);
+  assert.match(a, /sort: Petr Svoboda/);
+});
+
+test('ignored pseudo-author skipped', async () => {
+  const ctx = setup();
+  const r = await add(ctx, { title: 'X', authors: ['Rock', 'Jan Novák'] });
+  assert.deepEqual(r.newAuthors, []);
+  assert.ok(!existsSync(join(ctx.dir, 'authors', 'rock.md')));
+  assert.match(readFileSync(join(ctx.dir, 'songs-src', 'x.md'), 'utf8'), /authors:\n {2}- jan-novak\n/);
+});
+
+test('known alias maps to canonical author slug', async () => {
+  const ctx = setup();
+  const r = await add(ctx, { title: 'X', authors: ['Novak J.'] });
+  assert.deepEqual(r.newAuthors, []);
+  assert.match(readFileSync(join(ctx.dir, 'songs-src', 'x.md'), 'utf8'), /- jan-novak/);
+  assert.ok(!existsSync(join(ctx.dir, 'authors', 'novak-j.md')));
+});
+
+test('missing salt: error, nothing written', async () => {
+  const ctx = setup({ salt: false });
+  await assert.rejects(add(ctx, { title: 'X', authors: ['Petr Svoboda'] }), /salt/);
+  assert.deepEqual(listing(ctx.dir), []);
+});
+
+test('seal failure rolls back source and new authors', async () => {
+  const ctx = setup();
+  writeFileSync(join(ctx.dir, 'songs'), 'not a directory'); // sealing cannot create songs/
+  const before = listing(ctx.dir);
+  await assert.rejects(add(ctx, { title: 'X', authors: ['Petr Svoboda'] }));
+  assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('ambiguous B reported for B without H', async () => {
+  const ctx = setup();
+  const r = await add(ctx, { title: 'X', authors: ['Jan Novák'] }, `[B7]      [Em]\n${LYR} text a dalsi\n`);
+  assert.equal(r.ambiguousB, true);
+  const r2 = await add(ctx, { title: 'Y', authors: ['Jan Novák'] }, `[B7]      [H]\n${LYR} text a dalsi\n`);
+  assert.equal(r2.ambiguousB, false);
+});
