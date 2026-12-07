@@ -1,0 +1,54 @@
+/* Design tokens. Dark values follow instructions/Ryoku-DESIGN.md:
+   surface.base #000000, text.secondary #cdc4ba (used as --text), text.primary #b0a9a0 (used as --text-muted).
+   Both Ryoku text colors pass 4.5:1 on black, so no adjustment was needed (see tests/contrast.test.js).
+   Ryoku defines no accent/chord colors; amber is chosen here. Light theme is derived (warm paper).
+   Color tokens MUST be plain #rrggbb literals: tests/contrast.test.js parses them. */
+
+:root {
+  /* theme-independent */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --font-sans: "Space Grotesk Variable", "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-size-s: 0.875rem;
+  --font-size-m: 1rem;
+  --font-size-l: 1.25rem;
+  --font-size-xl: 1.625rem;
+  --line-height: 1.6;
+  --motion-instant: 90ms;
+  --motion-fast: 160ms;
+  --motion-normal: 210ms;
+  --tap-target: 44px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #000000;
+  --surface-raised: #141311;
+  --text: #cdc4ba;
+  --text-muted: #b0a9a0;
+  --accent: #e0a458;
+  --chord: #e8b35f;
+  --border: #3a3631;
+  --focus: #7cc4ff;
+  --danger: #ff8a80;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: #faf7f2;
+  --surface-raised: #ffffff;
+  --text: #1f1b16;
+  --text-muted: #5c554c;
+  --accent: #8a4a00;
+  --chord: #8a4a00;
+  --border: #d4ccc0;
+  --focus: #0b57d0;
+  --danger: #b3261e;
+}
