@@ -21,51 +21,54 @@ const tags = [
 const song = (id, title, authorIds, text, extra = {}) => ({ id, title, authors: authorIds, tags: extra.tags ?? [], ...extra, text });
 
 const songs = [
-  song('abeceda-u-ohne', 'Abeceda u ohně', ['anna-vzorova'], `[C]Sedíme u ohně, [G]hvězdy nad námi,
-[Am]písnička se nese [F]nad tichými stráněmi.
+  song('abeceda-u-ohne', 'Abeceda u ohně', ['anna-vzorova'], `{sov}
+[C]Sedíme u ohně, [G]hvězdy nad námi,
+[Ami]písnička se nese [F]nad tichými stráněmi.
+{eov}
 
-Refrén:
-[C]La la la, [G]vymyšlená [Am]písnička,
-[F]zpívej si ji [C]taky, [G]malá [C]chvilička.`, { tags: ['tabor'], key: 'C' }),
-  song('bila-kralovna', 'Bílá královna', ['bedrich-ukazkovy'], `[Dm]Bílá královna [C]nosí korunu z ledu,
-[Bb]nikdo ji nezná, [A]nikdo nejde k ledu zpět.
+{soc}
+[C]La la la, [G]vymyšlená [Ami]písnička,
+[F]zpívej si ji [C]taky, [G]malá [C]chvilička.
+{eoc}`, { tags: ['tabor'], key: 'C' }),
+  song('bila-kralovna', 'Bílá královna', ['bedrich-ukazkovy'], `[Dmi]Bílá královna [C]nosí korunu z ledu,
+[B]nikdo ji nezná, [A]nikdo nejde k ledu zpět.
 
-[Dm]Ref: [C]Ha ha, [Bb]jen tak [A]pro nic za nic.`, { key: 'Dm' }),
+[Dmi]Ref: [C]Ha ha, [B]jen tak [A]pro nic za nic.`, { key: 'Dmi' }),
   song('cesta-pres-pole', 'Cesta přes pole', ['anna-vzorova'], `[G]Jdu po cestě přes pole,
 [D]nikam nespěchám,
-[Em]slunce hřeje do čela, [C]já si broukám.
+[Emi]slunce hřeje do čela, [C]já si broukám.
 
 [G]Pole voní [D]po dešti,
-[Em]je to prostě [C]ukázka [G]textu.`, { transpose: 2, key: 'G', tags: ['tabor'] }),
-  song('chata-na-kopci', 'Chata na kopci', ['trio-nahodne'], `[Am]Na kopci stojí chata,
+[Emi]je to prostě [C]ukázka [G]textu.`, { transpose: 2, key: 'G', tags: ['tabor'] }),
+  song('chata-na-kopci', 'Chata na kopci', ['trio-nahodne'], `[Ami]Na kopci stojí chata,
 [G]dveře má dokořán,
 [F]kdo přijde, ten tam [E]zůstane do rána.
 
-[Am]Zpívej, chato, [G]zpívej,
-[F]vymyšleno [E]pro zkoušku.`, { key: 'Am', capo: 2 }),
+[Ami]Zpívej, chato, [G]zpívej,
+[F]vymyšleno [E]pro zkoušku.`, { key: 'Ami', capo: 2 }),
   song('chrpa-v-zite', 'Chrpa v žitě', ['bedrich-ukazkovy'], `[D]Chrpa v žitě [A]modře kvete,
-[Bm]nikdo o ní [G]neví,
+[Hmi]nikdo o ní [G]neví,
 [D]jen ten vítr, [A]co ji hladí,
 [G]a pár [A]vymyšlených [D]slov.`, { key: 'D' }),
-  song('cizi-hvezdy', 'Cizí hvězdy', ['trio-nahodne'], `[Em]Cizí hvězdy nad střechou,
+  song('cizi-hvezdy', 'Cizí hvězdy', ['trio-nahodne'], `[Emi]Cizí hvězdy nad střechou,
 [C]neznámé a [D]daleké,
-[Em]každá svítí [C]po svém, [D]jak se to [Em]hodí.`, { key: 'Em' }),
+[Emi]každá svítí [C]po svém, [D]jak se to [Emi]hodí.`, { key: 'Emi' }),
   song('cerny-kocour', 'Černý kocour', ['anna-vzorova'], `[A]Černý kocour přešel [E]přes zahradu,
-[F#m]neptal se nikoho [D]na radu.
+[F#mi]neptal se nikoho [D]na radu.
 
 [A]Mňau, mňau, [E]to je celé,
 [D]písnička [A]krátká a vesělá.`, { tags: ['ukolebavka'], key: 'A' }),
-  song('dest-na-strese', 'Déšť na střeše', ['bedrich-ukazkovy', 'trio-nahodne'], `[C]Déšť bubnuje na [Am]střechu,
+  song('dest-na-strese', 'Déšť na střeše', ['bedrich-ukazkovy', 'trio-nahodne'], `[C]Déšť bubnuje na [Ami]střechu,
 [F]kapky se honí [G]po okně,
-[C]spát se dá [Am]krásně,
+[C]spát se dá [Ami]krásně,
 [F]když [G]venku [C]prší.`, { tags: ['ukolebavka'], key: 'C' }),
   song('ukolebavka-pro-medvida', 'Ukolébavka pro medvěda', ['anna-vzorova'], `[F]Spi, medvídku, [C]spi,
-[Dm]zavři očka [Bb]dvě,
+[Dmi]zavři očka [B]dvě,
 [F]ráno bude [C]nový den,
-[Bb]med a [C]sladké [F]sny.`, { tags: ['ukolebavka'], key: 'F' }),
-  song('zimni-vecer', 'Zimní večer', ['trio-nahodne'], `[Gm]Zimní večer, [Eb]sníh se třpytí,
-[Bb]v kamnech [F]praská polínko,
-[Gm]vymyšlená [Eb]melodie [Bb]pro [F]tichou [Gm]chvíli.`, { key: 'Gm' }),
+[B]med a [C]sladké [F]sny.`, { tags: ['ukolebavka'], key: 'F' }),
+  song('zimni-vecer', 'Zimní večer', ['trio-nahodne'], `[Gmi]Zimní večer, [Es]sníh se třpytí,
+[B]v kamnech [F]praská polínko,
+[Gmi]vymyšlená [Es]melodie [B]pro [F]tichou [Gmi]chvíli.`, { key: 'Gmi' }),
 ];
 
 const playlists = [

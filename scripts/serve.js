@@ -24,6 +24,7 @@ export function createStaticServer(root = join(process.cwd(), 'public')) {
     try {
       let pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (pathname.includes('\0')) throw new Error('bad path');
+      if (pathname.split(/[\\/]/).some((seg) => seg.startsWith('.'))) throw new Error('dotfile');
       if (pathname.endsWith('/')) pathname += 'index.html';
       const file = resolve(base, '.' + pathname);
       if (file !== base && !file.startsWith(base + sep)) throw new Error('outside');

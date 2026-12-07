@@ -57,6 +57,17 @@ test('path traversal never escapes root', async () => {
   }
 });
 
+test('dotfiles and dot segments are 404', async () => {
+  writeFileSync(join(root, '.env'), 'SECRET');
+  mkdirSync(join(root, '.hidden'), { recursive: true });
+  writeFileSync(join(root, '.hidden', 'a.txt'), 'SECRET');
+  for (const p of ['/.env', '/%2eenv', '/.hidden/a.txt', '/app/.x']) {
+    const r = await get(p);
+    assert.equal(r.status, 404, p);
+    assert.ok(!r.body.includes('SECRET'), p);
+  }
+});
+
 test('missing file and directory without index -> 404', async () => {
   assert.equal((await get('/nope.js')).status, 404);
   assert.equal((await get('/app')).status, 404);

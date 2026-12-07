@@ -10,7 +10,7 @@ Repo je **veřejné**: texty a akordy jsou cizí díla, proto jsou v repu **zaš
 - `npm run build` – sestaví `public/data.json`, `precache.json` a `sw.js`
 - `npm run check` – ověří, že `sw.js` a `precache.json` nejsou zastaralé
 - `npm run seal` / `npm run unseal` – zašifruje / odšifruje data (klíč `LABE5_KEY` z `.env`)
-- `npm run migrate` – jednorázový import ze zpevnik.net XML exportu (`labe5-data/songs-src/`); už proběhl, znovu se nepoužívá
+- `npm run migrate -- <export.xml> [--data <dir>] [--report <file>] [--dry-run]` – jednorázový import ze zpevnik.net XML exportu (`labe5-data/songs-src/`); už proběhl, znovu se nepoužívá
 - `npm run serve` – lokální server na `http://localhost:5173` (`PORT` mění port); `?fixture=1` ukáže vymyšlená nešifrovaná data z `public/dev/fixture.json` (`node scripts/make-fixture.mjs` je znovu vygeneruje)
 - `npm run add-song` – přidání písně (obvykle přes skill `labe5-add`)
 

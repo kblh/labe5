@@ -44,7 +44,7 @@ Klíč se odvozuje z **gesta** (tahy po mřížce bodů, kanonický zápis např
 
 ## Přidání písní
 
-- **Jednorázová migrace z XML** (`npm run migrate -- <export.xml>`) proběhla jednou a nepočítá se s jejím opakováním; odmítne běžet nad už existujícími daty. Zdrojový export je lokální (`instructions/export-playlist.xml`, v `.gitignore`).
+- **Jednorázová migrace z XML** (`npm run migrate -- <export.xml> [--data <dir>] [--report <file>] [--dry-run]`; `--dry-run` nic nezapisuje, nepotřebuje gesto a report vypíše na stdout, jinak ho zapíše do `--report`) proběhla jednou a nepočítá se s jejím opakováním; odmítne běžet nad už existujícími daty. Zdrojový export je lokální (`instructions/export-playlist.xml`, v `.gitignore`).
 - **Jedna píseň:** skill `labe5-add` (z vloženého textu, URL nebo fotky) volá `scripts/add-song.js`, který text převede do ChordPro a zašifruje.
 - **Obsidian Web Clipper:** stránky s písněmi se uloží clipperem do `labe5-data/Clippings/` (gitignore). Skill `labe5-clippings` každý clip projde, vyřízne písničku a zařadí ji přes `add-song.js`.
 - Soubory písní se ručně nepíšou.
