@@ -41,8 +41,8 @@ export function setTheme(theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
   const btn = document.getElementById('theme-btn');
   if (btn) {
-    btn.setAttribute('aria-pressed', String(theme === 'dark'));
-    btn.textContent = 'Tmavý režim';
+    btn.removeAttribute('aria-pressed'); // the label itself names the action, so no toggle state
+    btn.textContent = theme === 'dark' ? 'Světlý režim' : 'Tmavý režim';
   }
 }
 
