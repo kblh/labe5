@@ -14,6 +14,16 @@
   --space-6: 2rem;
   --radius-s: 2px;
   --radius-m: 2px;
+  /* typewriter keys: dark face in a worn copper ring, same in both themes */
+  --key-face: radial-gradient(circle at 50% 30%, #2c2620, #0f0d0b 75%);
+  --key-ring: linear-gradient(145deg, #d39a5a, #5b3519 48%, #b87a38);
+  --key-text: #f4eee4;
+  --key-text-muted: #b9ae9f;
+  --key-edge: #3a2312;
+  --key-divider: #5b3519;
+  --key-pressed-shadow: inset 0 2px 4px rgb(0 0 0 / 0.6), 0 0 0 #3a2312;
+  --key-recess-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7), 0 2px 0 #3a2312;
+  --key-shadow: inset 0 1px 2px rgb(255 255 255 / 0.14), inset 0 -2px 3px rgb(0 0 0 / 0.5), 0 2px 0 #3a2312, 0 3px 5px rgb(0 0 0 / 0.35);
   --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
