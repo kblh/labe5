@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.js",
+    "check": "node scripts/lib/precache.js public",
     "seal": "node scripts/seal.js",
     "unseal": "node scripts/unseal.js",
     "migrate": "node scripts/migrate.js",

@@ -35,14 +35,21 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   if (new URL(req.url).origin !== self.location.origin) return;
+  // If CACHE was evicted, any other labe5 cache still holding the file (or index.html) keeps the app offline.
+  const fromAny = (r) => caches.match(r);
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.open(CACHE).then((cache) => cache.match(INDEX)).then((hit) => hit || fetch(req)),
+      caches.open(CACHE).then((cache) => cache.match(INDEX))
+        .then((hit) => hit || fromAny(INDEX))
+        .then((hit) => hit || fetch(req))
+        .catch(() => fromAny(INDEX)),
     );
     return;
   }
   event.respondWith(
-    caches.open(CACHE).then((cache) => cache.match(req)).then((hit) => hit || fetch(req)),
+    caches.open(CACHE).then((cache) => cache.match(req))
+      .then((hit) => hit || fromAny(req))
+      .then((hit) => hit || fetch(req)),
   );
 });
 `;

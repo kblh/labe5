@@ -6,3 +6,5 @@ labe5-data/Clippings/
 .superpowers/
 .claude/worktrees/
 instructions/export-playlist.xml
+public/sw.js
+public/precache.json

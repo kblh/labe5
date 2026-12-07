@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildPrecache } from '../scripts/lib/precache.js';
+import { spawnSync } from 'node:child_process';
+import { buildPrecache, checkBuild } from '../scripts/lib/precache.js';
 import { renderSw } from '../scripts/lib/sw-template.js';
 import { registerSw } from '../public/app/sw-register.js';
 import { build } from '../scripts/build.js';
@@ -195,6 +196,69 @@ test('fetch: uncached same-origin GET goes to the network; non-GET and cross-ori
   assert.equal(post.ev.responded, undefined);
   const yt = await sw.dispatch('fetch', { request: sw.request('https://www.youtube.com/watch?v=1') });
   assert.equal(yt.ev.responded, undefined);
+});
+
+test('fetch: evicted current cache -> navigation still served from any cache holding index.html', async () => {
+  const sw = loadSw(PRE, { network: async () => { throw new Error('offline'); } });
+  await sw.dispatch('install');
+  const cur = sw.store.get('labe5-abc123def456');
+  sw.store.delete('labe5-abc123def456');
+  sw.store.set('labe5-old', new Map([[sw.BASE + 'index.html', { from: 'labe5-old', url: sw.BASE + 'index.html' }]]));
+  const nav = await sw.dispatch('fetch', { request: sw.request('', { mode: 'navigate' }) });
+  assert.equal(nav.result.from, 'labe5-old');
+  // an asset from the older cache, too
+  sw.store.get('labe5-old').set(sw.BASE + 'app/main.js', { from: 'labe5-old', url: sw.BASE + 'app/main.js' });
+  const js = await sw.dispatch('fetch', { request: sw.request('app/main.js') });
+  assert.equal(js.result.from, 'labe5-old');
+  assert.ok(cur);
+});
+
+test('fetch: offline and uncached navigation/asset fall back to any cached index.html, never reject', async () => {
+  const sw = loadSw(PRE, { network: async () => { throw new Error('offline'); } });
+  sw.store.set('labe5-old', new Map([[sw.BASE + 'index.html', { from: 'labe5-old', url: sw.BASE + 'index.html' }]]));
+  const nav = await sw.dispatch('fetch', { request: sw.request('', { mode: 'navigate' }) });
+  assert.equal(nav.result.url, sw.BASE + 'index.html');
+});
+
+// --- checkBuild ---
+
+test('checkBuild: fresh build -> no mismatches; changed app file -> mismatch for precache.json and sw.js', () => {
+  const pub = tree(SHELL);
+  const pre = buildPrecache(pub);
+  writeFileSync(join(pub, 'precache.json'), JSON.stringify(pre, null, 2) + '\n');
+  writeFileSync(join(pub, 'sw.js'), renderSw(pre));
+  assert.deepEqual(checkBuild(pub), []);
+  writeFileSync(join(pub, 'app/main.js'), 'changed');
+  const errs = checkBuild(pub);
+  assert.equal(errs.length, 2);
+  assert.match(errs[0], /precache\.json/);
+  assert.match(errs[1], /sw\.js/);
+});
+
+test('checkBuild: missing generated files are reported', () => {
+  const errs = checkBuild(tree(SHELL));
+  assert.equal(errs.length, 2);
+  assert.ok(errs.every((e) => /missing/.test(e)));
+});
+
+test('npm run check CLI exits 1 on a stale build, 0 on a fresh one', () => {
+  const pub = tree(SHELL);
+  const run = () => spawnSync(process.execPath, ['scripts/lib/precache.js', pub], { encoding: 'utf8' });
+  let r = run();
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /npm run build/);
+  const pre = buildPrecache(pub);
+  writeFileSync(join(pub, 'precache.json'), JSON.stringify(pre, null, 2) + '\n');
+  writeFileSync(join(pub, 'sw.js'), renderSw(pre));
+  r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).scripts.check, 'node scripts/lib/precache.js public');
+});
+
+test('generated sw.js and precache.json are gitignored', () => {
+  const gi = readFileSync('.gitignore', 'utf8').split('\n');
+  assert.ok(gi.includes('public/sw.js'));
+  assert.ok(gi.includes('public/precache.json'));
 });
 
 // --- registerSw ---
