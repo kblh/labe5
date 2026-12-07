@@ -18,6 +18,7 @@ import {
   FONT_SIZE_MIN, FONT_SIZE_MAX,
 } from '../prefs.js';
 import { renderLine } from '../ui/chord-line.js';
+import { frame } from '../ui/frame.js';
 import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
 import { createWakeLockController } from '../wake-lock.js';
 
@@ -126,7 +127,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   }
 
   // --- toolbar ---
-  const toolbar = el('div', 'song-toolbar');
+  const toolbar = el('div', 'song-toolbar frame');
 
   // transposition
   const down = button(CONTROLS.down);
@@ -213,7 +214,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
       }
     });
     box.append(btn);
-    return box;
+    return frame(box, 'song-locked-frame');
   }
 
   function refreshText() {
