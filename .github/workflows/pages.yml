@@ -1,0 +1,58 @@
+name: Deploy to GitHub Pages
+
+# Builds data.json + service worker from the sealed songs in labe5-data/ and publishes public/ to Pages.
+# No secrets are needed: songs are already encrypted in the repo and build never sees the gesture.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      # data.json, sw.js and precache.json are generated (not in git); sw.js version = hash of all files.
+      - run: npm run build
+      - run: npm run check
+
+      # Publish only what the app needs: the dev fixture (public/dev/) stays out of the site.
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -R public/. _site/
+          rm -rf _site/dev
+          test -f _site/index.html -a -f _site/data.json -a -f _site/sw.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
