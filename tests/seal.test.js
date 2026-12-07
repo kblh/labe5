@@ -1,0 +1,115 @@
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { deriveKey } from '../public/app/crypto.js';
+import { readSource, sealSong, sealAll, unsealAll } from '../scripts/lib/song-src.js';
+
+const G = '0-1-2-5-8';
+const SECRET = 'Zlatozelenyplamen';
+const BODY = `{sov}\n[C]${SECRET} nad [G]mestem zpiva\n{eov}\n`;
+const src = (fields, body) => `---\n${fields}---\n\n${body}`;
+const FM = 'title: Test\nkey: C\n';
+
+function setup(songs = { x: [FM, BODY] }) {
+  const dir = mkdtempSync(join(tmpdir(), 'seal-'));
+  mkdirSync(join(dir, 'songs-src'));
+  for (const [id, [fm, body]] of Object.entries(songs)) writeFileSync(join(dir, 'songs-src', `${id}.md`), src(fm, body));
+  return dir;
+}
+const sealed = (dir, id = 'x') => readFileSync(join(dir, 'songs', `${id}.md`), 'utf8');
+let key;
+before(async () => {
+  key = await deriveKey(G, new Uint8Array(16).fill(3));
+});
+
+test('readSource returns id, fields, body', () => {
+  const dir = setup();
+  const s = readSource(join(dir, 'songs-src', 'x.md'));
+  assert.equal(s.id, 'x');
+  assert.equal(s.fields.title, 'Test');
+  assert.equal(s.body, BODY);
+});
+
+test('seal writes blob without plaintext; second seal unchanged and byte-identical', async () => {
+  const dir = setup();
+  assert.equal(await sealSong({ dataDir: dir, id: 'x', key }), 'written');
+  const a = sealed(dir);
+  assert.match(a, /text: v2\./);
+  assert.ok(!a.includes(SECRET) && !/mestem|zpiva|Zlato/i.test(a));
+  assert.equal(await sealSong({ dataDir: dir, id: 'x', key }), 'unchanged');
+  assert.equal(sealed(dir), a);
+});
+
+test('changed body or changed frontmatter -> written', async () => {
+  const dir = setup();
+  await sealSong({ dataDir: dir, id: 'x', key });
+  const a = sealed(dir);
+  writeFileSync(join(dir, 'songs-src', 'x.md'), src(FM, BODY + '[D]dalsi\n'));
+  assert.equal(await sealSong({ dataDir: dir, id: 'x', key }), 'written');
+  assert.notEqual(a, sealed(dir));
+  // frontmatter only
+  assert.equal(await sealSong({ dataDir: dir, id: 'x', key }), 'unchanged');
+  writeFileSync(join(dir, 'songs-src', 'x.md'), src('title: Test\nkey: D\n', BODY + '[D]dalsi\n'));
+  assert.equal(await sealSong({ dataDir: dir, id: 'x', key }), 'written');
+  assert.match(sealed(dir), /key: D/);
+});
+
+test('trailing newline change counts as a change', async () => {
+  const dir = setup();
+  await sealSong({ dataDir: dir, id: 'x', key });
+  writeFileSync(join(dir, 'songs-src', 'x.md'), src(FM, BODY + '\n'));
+  assert.equal(await sealSong({ dataDir: dir, id: 'x', key }), 'written');
+});
+
+test('sealAll then unseal restores source after deleting songs-src', async () => {
+  const dir = setup({ x: [FM, BODY], y: ['title: Y\n', '[Ami]jina\n'] });
+  const r = await sealAll(dir, G);
+  assert.deepEqual([r.written, r.unchanged, r.orphans], [2, 0, []]);
+  const r2 = await sealAll(dir, G);
+  assert.deepEqual([r2.written, r2.unchanged], [0, 2]);
+  const orig = { x: readSource(join(dir, 'songs-src', 'x.md')), y: readSource(join(dir, 'songs-src', 'y.md')) };
+  rmSync(join(dir, 'songs-src'), { recursive: true });
+  assert.equal(await unsealAll(dir, G), 2);
+  assert.deepEqual(readSource(join(dir, 'songs-src', 'x.md')), orig.x);
+  assert.deepEqual(readSource(join(dir, 'songs-src', 'y.md')), orig.y);
+});
+
+test('invalid chord: error names file and line, nothing written for any song', async () => {
+  const dir = setup({ a: [FM, BODY], b: ['title: B\n', 'ok [C]line\nbad [Hx]chord\n'] });
+  await assert.rejects(sealAll(dir, G), (e) => e.message.includes('songs-src/b.md') && /line 2/.test(e.message));
+  assert.ok(!existsSync(join(dir, 'songs')) || readdirSync(join(dir, 'songs')).length === 0);
+  await assert.rejects(sealSong({ dataDir: dir, id: 'b', key }), /songs-src\/b\.md.*line 2/);
+});
+
+test('orphans are reported, not deleted', async () => {
+  const dir = setup();
+  await sealAll(dir, G);
+  rmSync(join(dir, 'songs-src', 'x.md'));
+  writeFileSync(join(dir, 'songs-src', 'z.md'), src('title: Z\n', '[C]z\n'));
+  const r = await sealAll(dir, G);
+  assert.deepEqual(r.orphans, ['x']);
+  assert.ok(existsSync(join(dir, 'songs', 'x.md')));
+});
+
+test('wrong gesture on unseal throws and writes nothing', async () => {
+  const dir = setup();
+  await sealAll(dir, G);
+  rmSync(join(dir, 'songs-src'), { recursive: true });
+  await assert.rejects(unsealAll(dir, '8-5-2-1-0'), /wrong gesture or damaged text/);
+  assert.ok(!existsSync(join(dir, 'songs-src')) || readdirSync(join(dir, 'songs-src')).length === 0);
+});
+
+test('unseal refuses to overwrite a differing source unless forced', async () => {
+  const dir = setup();
+  await sealAll(dir, G);
+  const f = join(dir, 'songs-src', 'x.md');
+  writeFileSync(f, src(FM, '[C]edited\n'));
+  await assert.rejects(unsealAll(dir, G), /songs-src\/x\.md/);
+  assert.match(readFileSync(f, 'utf8'), /edited/);
+  assert.equal(await unsealAll(dir, G, { overwrite: true }), 1);
+  assert.equal(readSource(f).body, BODY);
+  // identical source is fine without force
+  assert.equal(await unsealAll(dir, G), 1);
+});
