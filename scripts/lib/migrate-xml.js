@@ -2,7 +2,7 @@
 // Pure functions only: parsing, planning and report rendering. File I/O lives in scripts/migrate.js.
 // Deterministic: the same XML + aliases always give the same slugs, files and report.
 // The report never contains lyrics: only titles, author names, chord tokens, line numbers and counts.
-import { importSong } from './chordpro-align.js';
+import { importSong, safeBracket, redactBrackets } from './chordpro-align.js';
 import { slugify, uniqueSlug, normalizeName } from './slug.js';
 import { resolveAuthor, splitAuthor, isIgnoredAuthor, authorAliases } from './authors.js';
 import { normalizeChord, parseChord } from '../../public/app/chord/notation.js';
@@ -112,11 +112,19 @@ function sourceChords(songtext) {
   return { nulls, valid };
 }
 
-// Issue details may quote the word around a mid-word chord: keep only the chord token.
+// The report must never quote lyrics: bracket content is kept only as a short single token
+// (see safeBracket); a mid-word issue keeps only its chord token.
 function safeIssue(i) {
-  if (i.kind === 'mid-word') return { line: i.line, kind: i.kind, detail: (/^\[[^\]]*\]/.exec(i.detail) ?? [''])[0] };
-  return { line: i.line, kind: i.kind, detail: i.detail.length > 80 ? i.detail.slice(0, 77) + '...' : i.detail };
+  const detail = redactBrackets(i.detail);
+  if (i.kind === 'mid-word') return { line: i.line, kind: i.kind, detail: (/^\[[^\]]*\]/.exec(detail) ?? [''])[0] };
+  return { line: i.line, kind: i.kind, detail: detail.length > 80 ? detail.slice(0, 77) + '...' : detail };
 }
+
+// Null-chord token as shown in the report: the token itself when short, else "(text, N znaků)".
+const safeToken = (t) => {
+  const s = safeBracket(t);
+  return s.startsWith('[') ? s.slice(1, -1) : s;
+};
 
 /**
  * @param {RawSong[]} rawSongs
@@ -196,7 +204,7 @@ export function planMigration(rawSongs, aliases) {
     if (bChords.length && resolveAmbiguousB(chords) === 'ambiguous') report.ambiguousB.push({ slug, title, chords: bChords });
 
     const { nulls, valid } = sourceChords(raw.songtext);
-    for (const t of nulls) nullCount.set(t, (nullCount.get(t) ?? 0) + 1);
+    for (const t of nulls.map(safeToken)) nullCount.set(t, (nullCount.get(t) ?? 0) + 1);
     // invariant: every valid chord of the source survives the import
     if (chords.length < valid) report.lostChords.push({ slug, title, source: valid, imported: chords.length });
 

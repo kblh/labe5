@@ -1,6 +1,6 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
+import { mkdtempSync, unlinkSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deriveKey } from '../public/app/crypto.js';
@@ -97,7 +97,7 @@ test('wrong gesture on unseal throws and writes nothing', async () => {
   const dir = setup();
   await sealAll(dir, G);
   rmSync(join(dir, 'songs-src'), { recursive: true });
-  await assert.rejects(unsealAll(dir, '8-5-2-1-0'), /wrong gesture or damaged text/);
+  await assert.rejects(unsealAll(dir, '8-5-2-1-0'), /Špatné gesto \/ klíč neodpovídá existujícím písním/);
   assert.ok(!existsSync(join(dir, 'songs-src')) || readdirSync(join(dir, 'songs-src')).length === 0);
 });
 
@@ -120,7 +120,48 @@ test('sealAll with wrong gesture fails before writing anything (no mixed-key dir
   const snap = () => Object.fromEntries(readdirSync(join(dir, 'songs')).map((f) => [f, sealed(dir, f.slice(0, -3))]));
   const prev = snap();
   writeFileSync(join(dir, 'songs-src', 'a.md'), src('title: A\n', '[C]a\n'));
-  await assert.rejects(sealAll(dir, '8-5-2-1-0'), /wrong gesture or damaged text/);
+  await assert.rejects(sealAll(dir, '8-5-2-1-0'), /Špatné gesto \/ klíč neodpovídá existujícím písním/);
   assert.deepEqual(snap(), prev);
   assert.ok(!existsSync(join(dir, 'songs', 'a.md')));
+});
+
+test('first-ever sealAll creates the salt (explicit first creation)', async () => {
+  const dir = setup();
+  assert.ok(!existsSync(join(dir, '_meta', 'salt')));
+  await sealAll(dir, G);
+  assert.ok(existsSync(join(dir, '_meta', 'salt')));
+});
+
+test('sealSong with a key that does not match existing songs refuses before writing a new song', async () => {
+  const dir = setup({ x: [FM, BODY], n: ['title: N\n', '[C]n\n'] });
+  await sealSong({ dataDir: dir, id: 'x', key });
+  const wrong = await deriveKey('8-5-2-1-0', new Uint8Array(16).fill(3));
+  await assert.rejects(sealSong({ dataDir: dir, id: 'n', key: wrong }), /Špatné gesto \/ klíč neodpovídá existujícím písním/);
+  assert.ok(!existsSync(join(dir, 'songs', 'n.md')));
+});
+
+test('sealAll with sealed songs but missing salt fails and does not create a new salt', async () => {
+  const dir = setup();
+  await sealAll(dir, G);
+  const before = sealed(dir);
+  unlinkSync(join(dir, '_meta', 'salt'));
+  await assert.rejects(sealAll(dir, G), /salt.*missing/);
+  assert.ok(!existsSync(join(dir, '_meta', 'salt')));
+  assert.equal(sealed(dir), before);
+});
+
+test('sealAll / unsealAll reject an empty or corrupt salt when sealed songs exist', async () => {
+  const dir = setup();
+  await sealAll(dir, G);
+  for (const bad of ['', 'abc\n']) {
+    writeFileSync(join(dir, '_meta', 'salt'), bad);
+    await assert.rejects(sealAll(dir, G), /corrupt/);
+    await assert.rejects(unsealAll(dir, G), /corrupt/);
+  }
+});
+
+test('unsealAll with no sealed songs returns 0 and creates no salt', async () => {
+  const dir = setup();
+  assert.equal(await unsealAll(dir, G), 0);
+  assert.ok(!existsSync(join(dir, '_meta', 'salt')));
 });

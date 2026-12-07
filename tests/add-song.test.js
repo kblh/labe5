@@ -4,7 +4,9 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadSalt } from '../scripts/lib/keys.js';
-import { addSong, normalizeSourceUrl } from '../scripts/lib/add-song.js';
+import { addSong, normalizeSourceUrl, parseCapo } from '../scripts/lib/add-song.js';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const G = '0-1-2-5-8';
 const LYR = 'Zlatozelenyplamen';
@@ -163,4 +165,47 @@ test('ambiguous B reported for B without H', async () => {
   assert.equal(r.ambiguousB, true);
   const r2 = await add(ctx, { title: 'Y', authors: ['Jan Novák'] }, `[B7]      [H]\n${LYR} text a dalsi\n`);
   assert.equal(r2.ambiguousB, false);
+});
+
+test('wrong gesture (key does not match existing sealed songs): error, nothing written', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'Prvni', authors: ['Jan Novák'] });
+  const before = listing(ctx.dir);
+  await assert.rejects(
+    addSong({ dataDir: ctx.dir, meta: { title: 'Druha', authors: ['Petr Svoboda'] }, raw: RAW, gesture: '8-5-2-1-0', aliasesPath: ctx.aliasesPath }),
+    /Špatné gesto \/ klíč neodpovídá existujícím písním/,
+  );
+  assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('corrupt salt with existing songs: error, nothing written', async () => {
+  const ctx = setup();
+  await add(ctx, { title: 'Prvni', authors: ['Jan Novák'] });
+  writeFileSync(join(ctx.dir, '_meta', 'salt'), '');
+  const before = listing(ctx.dir);
+  await assert.rejects(add(ctx, { title: 'Druha', authors: ['Jan Novák'] }), /corrupt/);
+  assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('key is normalized; an unparsable key is rejected before writing', async () => {
+  const ctx = setup();
+  const r = await add(ctx, { title: 'X', authors: ['Jan Novák'], key: 'ami' });
+  assert.match(readFileSync(join(ctx.dir, 'songs-src', `${r.id}.md`), 'utf8'), /^key: Ami$/m);
+  const before = listing(ctx.dir);
+  await assert.rejects(add(ctx, { title: 'Y', authors: ['Jan Novák'], key: 'nejaky text' }), /key/);
+  assert.deepEqual(listing(ctx.dir), before);
+});
+
+test('parseCapo: integers 0..12 only', () => {
+  assert.equal(parseCapo(undefined), undefined);
+  assert.equal(parseCapo('0'), 0);
+  assert.equal(parseCapo('12'), 12);
+  for (const bad of ['13', '-1', '2.5', 'x', '']) assert.throws(() => parseCapo(bad), /--capo/, bad);
+});
+
+test('add-song CLI rejects --capo out of range before reading input', () => {
+  const cli = fileURLToPath(new URL('../scripts/add-song.js', import.meta.url));
+  const r = spawnSync(process.execPath, [cli, '--title', 'X', '--author', 'Y', '--capo', '13'], { input: '', encoding: 'utf8', env: { PATH: process.env.PATH } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /--capo/);
 });

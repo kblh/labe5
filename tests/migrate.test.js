@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseXml, resolveAmbiguousB, normalizeYoutube, foldStep } from '../scripts/lib/migrate-xml.js';
+import { parseXml, resolveAmbiguousB, normalizeYoutube, foldStep, planMigration, renderReport } from '../scripts/lib/migrate-xml.js';
 import { resolveAuthor, splitAuthor, loadAliases } from '../scripts/lib/authors.js';
 import { migrate } from '../scripts/migrate.js';
 import { parseEntity } from '../scripts/lib/entity-file.js';
@@ -290,4 +290,17 @@ test('migrate is deterministic', async () => {
     }
   }
   assert.equal(a.md, b.md);
+});
+
+test('migration report never quotes lyric text from brackets', () => {
+  const raw = [{ id: '1', title: 'Pisen', authors: ['Jan Testovský'], authorId: '', songtext: '[C]Prvni radek [neco tajneho textu] dal\n[Hx7zz] konec {tajna smycka} text\n[G]   [C]\nSkrytaslova', groupname: '', step: null, youtube: null }];
+  const { report } = planMigration(raw, ALIASES);
+  const md = renderReport(report);
+  const json = JSON.stringify(report);
+  for (const w of ['neco', 'tajneho', 'textu', 'smycka', 'Skrytaslova']) {
+    assert.ok(!md.includes(w), `"${w}" in report.md`);
+    assert.ok(!json.includes(w), `"${w}" in report object`);
+  }
+  assert.match(md, /\(text, 18 znaků\)/);
+  assert.match(md, /Hx7zz/);
 });

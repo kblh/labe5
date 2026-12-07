@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { alignToChordPro, normalizeSong, importSong } from '../scripts/lib/chordpro-align.js';
+import { alignToChordPro, normalizeSong, importSong, safeBracket } from '../scripts/lib/chordpro-align.js';
 import { parseSong } from '../public/app/chord/chordpro.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -172,4 +172,22 @@ test('importSong: every song of the real export parses', { skip: !existsSync(XML
     const { text } = importSong(raw);
     assert.doesNotThrow(() => parseSong(text), raw.slice(0, 60));
   }
+});
+
+test('issue details never quote lyric text inside brackets', () => {
+  assert.equal(safeBracket('Xyz'), '[Xyz]');
+  assert.equal(safeBracket('neco tajneho textu'), '(text, 18 znaků)');
+  assert.equal(safeBracket('abcdefghijklm'), '(text, 13 znaků)');
+  const { issues } = importSong('Prvni radek [neco tajneho textu] dal\n[Amaj7sus] jine {tajna smycka} text');
+  const all = issues.map((i) => i.detail).join('\n');
+  assert.ok(issues.length > 0);
+  for (const w of ['neco', 'tajneho', 'textu', 'smycka']) assert.ok(!all.includes(w), `"${w}" in ${all}`);
+  assert.match(all, /\(text, 18 znaků\)/);
+});
+
+test('mid-word issue does not quote the word', () => {
+  const { issues } = importSong('[C]   [G]\nTajemstvi slovo');
+  const mid = issues.filter((i) => i.kind === 'mid-word');
+  assert.ok(mid.length > 0);
+  for (const i of mid) assert.ok(!/Tajemstvi|slovo/.test(i.detail), i.detail);
 });

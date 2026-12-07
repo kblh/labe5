@@ -54,6 +54,13 @@ test('unknown tag, missing playlist song, missing names', () => {
   assert.match(validate([tag('t', { name: undefined })])[0], /tags\/t\.md.*name/);
 });
 
+test('key: parsable chord ok, unparsable key is an error naming the song', () => {
+  assert.deepEqual(validate([song('a', { key: 'Ami' }), song('b', { key: 'C#mi' })]), []);
+  const errs = validate([song('c', { key: 'nejaky text' })]);
+  assert.equal(errs.length, 1);
+  assert.match(errs[0], /^songs\/c\.md: .*key/);
+});
+
 test('non-blob or missing text is an error', () => {
   assert.match(validate([song('a', { text: 'plain lyrics' })])[0], /songs\/a\.md.*text/);
   assert.match(validate([song('a', { text: undefined })])[0], /songs\/a\.md.*text/);

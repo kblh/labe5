@@ -9,10 +9,10 @@ import { loadAliases, resolveAuthor, isIgnoredAuthor, authorAliases } from './au
 import { resolveAmbiguousB } from './migrate-xml.js';
 import { serializeEntity, parseEntity } from './entity-file.js';
 import { readSalt } from './keys.js';
-import { sealSong } from './song-src.js';
+import { sealSong, assertKeyMatches } from './song-src.js';
 import { deriveKey } from '../../public/app/crypto.js';
 import { chordsIn } from '../../public/app/chord/chordpro.js';
-import { parseChord } from '../../public/app/chord/notation.js';
+import { parseChord, normalizeChord } from '../../public/app/chord/notation.js';
 
 export const DEFAULT_ALIASES = join(dirname(fileURLToPath(import.meta.url)), '..', 'author-aliases.json');
 
@@ -31,6 +31,15 @@ export function normalizeSourceUrl(url) {
   const q = keep.length ? `?${new URLSearchParams(keep)}` : '';
   const host = u.host.toLowerCase().replace(/^www\./, '');
   return `${host}${u.pathname.replace(/\/+$/, '')}${q}`;
+}
+
+/** CLI --capo value -> integer 0..12 (undefined when not given); throws otherwise. */
+export function parseCapo(value) {
+  if (value === undefined) return undefined;
+  const s = String(value).trim();
+  const n = /^\d+$/.test(s) ? Number(s) : NaN;
+  if (!Number.isInteger(n) || n < 0 || n > 12) throw new Error('--capo must be an integer 0..12');
+  return n;
 }
 
 const usesB = (c) => {
@@ -79,6 +88,11 @@ export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAU
   if (!title) throw new Error('title is required');
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('song text is empty');
   const source = String(meta.source ?? '').trim();
+  let songKey;
+  if (meta.key != null && String(meta.key).trim() !== '') {
+    songKey = normalizeChord(String(meta.key));
+    if (!songKey) throw new Error(`key "${meta.key}" is not a chord (e.g. C, Ami, F#mi)`);
+  }
   const sourceKey = normalizeSourceUrl(source);
 
   const aliases = loadAliases(aliasesPath);
@@ -100,12 +114,14 @@ export async function addSong({ dataDir, meta, raw, gesture, aliasesPath = DEFAU
   const chords = chordsIn(text);
   const ambiguousB = chords.some(usesB) && resolveAmbiguousB(chords) === 'ambiguous';
 
-  const key = await deriveKey(gesture, readSalt(dataDir)); // throws when the salt is missing
+  // readSalt: throws when the salt is missing or corrupt (add-song never creates the first salt).
+  const key = await deriveKey(gesture, readSalt(dataDir));
+  await assertKeyMatches(dataDir, key); // wrong gesture: abort before writing anything
 
   const fields = {
     title,
     authors: authorIds,
-    key: meta.key,
+    key: songKey,
     capo: meta.capo,
     transpose: meta.transpose || undefined,
     tags: meta.tags,

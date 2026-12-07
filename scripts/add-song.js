@@ -1,10 +1,10 @@
-// node scripts/add-song.js --title <t> --author <name> [--author <name2>] [--source <url>] [--key K] [--capo N]
+// node scripts/add-song.js --title <t> --author <name> [--author <name2>] [--source <url>] [--key K] [--capo N (0–12)]
 //   [--tag t] [--youtube url] [--data-dir dir] [--file path]    (raw song text from --file or stdin)
 // Prints only the slug, issue kinds/counts and notices. Never prints lyrics or the gesture.
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { gestureFromEnv } from './lib/keys.js';
-import { addSong } from './lib/add-song.js';
+import { addSong, parseCapo } from './lib/add-song.js';
 
 try {
   const { values: v } = parseArgs({
@@ -22,11 +22,7 @@ try {
   });
   if (!v.title) throw new Error('--title is required');
   if (!v.author?.length) throw new Error('at least one --author is required');
-  let capo;
-  if (v.capo !== undefined) {
-    capo = Number(v.capo);
-    if (!Number.isInteger(capo) || capo < 0) throw new Error('--capo must be a non-negative integer');
-  }
+  const capo = parseCapo(v.capo); // 0..12, before reading any input
   const raw = v.file ? readFileSync(v.file, 'utf8') : readFileSync(0, 'utf8');
   const r = await addSong({
     dataDir: v['data-dir'] || 'labe5-data',

@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parseEntity, serializeEntity, orderedFields } from './entity-file.js';
 import { parseSong } from '../../public/app/chord/chordpro.js';
 import { deriveKey, encryptWith, decryptWith, isBlob } from '../../public/app/crypto.js';
-import { loadSalt } from './keys.js';
+import { loadSalt, readSalt } from './keys.js';
 
 export function readSource(path) {
   const id = basename(path).replace(/\.md$/, '');
@@ -53,7 +53,43 @@ function commit(dataDir, plans) {
   return written;
 }
 
+export const WRONG_KEY = 'Špatné gesto / klíč neodpovídá existujícím písním';
+
+// First sealed song (songs/*.md carrying a text blob), or null when nothing is sealed yet.
+export function firstSealed(dataDir) {
+  for (const id of mdIds(join(dataDir, 'songs'))) {
+    const { fields } = parseEntity('song', id, readFileSync(join(dataDir, 'songs', `${id}.md`), 'utf8'));
+    if (isBlob(fields.text)) return { id, blob: fields.text };
+  }
+  return null;
+}
+
+export const hasSealedSongs = (dataDir) => firstSealed(dataDir) !== null;
+
+/**
+ * Key check before any write: the key must decrypt one existing sealed song, otherwise a wrong gesture would
+ * produce a directory sealed with two different keys. Skipped only when nothing is sealed yet.
+ */
+export async function assertKeyMatches(dataDir, key) {
+  const first = firstSealed(dataDir);
+  if (!first) return;
+  try {
+    await decryptWith(key, first.blob);
+  } catch {
+    throw new Error(`${WRONG_KEY} (ověřeno proti songs/${first.id}.md)`);
+  }
+}
+
+/**
+ * Salt for sealing: with sealed songs it must already exist and be valid (readSalt, never creates).
+ * Only the very first seal into an empty songs/ may create it (loadSalt) – that is the one intended place.
+ */
+export function saltForSealing(dataDir) {
+  return hasSealedSongs(dataDir) ? readSalt(dataDir) : loadSalt(dataDir);
+}
+
 export async function sealSong({ dataDir, id, key }) {
+  await assertKeyMatches(dataDir, key);
   const plan = await planSealed(dataDir, key, loadValidSource(dataDir, id));
   return commit(dataDir, [plan]) ? 'written' : 'unchanged';
 }
@@ -61,7 +97,8 @@ export async function sealSong({ dataDir, id, key }) {
 export async function sealAll(dataDir, gesture) {
   const ids = mdIds(join(dataDir, 'songs-src'));
   const sources = ids.map((id) => loadValidSource(dataDir, id)); // validate everything before writing anything
-  const key = await deriveKey(gesture, loadSalt(dataDir));
+  const key = await deriveKey(gesture, saltForSealing(dataDir));
+  await assertKeyMatches(dataDir, key); // before writing anything
   const plans = [];
   for (const src of sources) plans.push(await planSealed(dataDir, key, src)); // any failure aborts before writing
   const written = commit(dataDir, plans);
@@ -72,7 +109,9 @@ export async function sealAll(dataDir, gesture) {
 }
 
 export async function unsealAll(dataDir, gesture, { overwrite = false } = {}) {
-  const key = await deriveKey(gesture, loadSalt(dataDir));
+  if (!hasSealedSongs(dataDir)) return 0; // nothing to unseal; never creates a salt
+  const key = await deriveKey(gesture, readSalt(dataDir));
+  await assertKeyMatches(dataDir, key);
   const out = [];
   for (const id of mdIds(join(dataDir, 'songs'))) {
     const { fields, body } = parseEntity('song', id, readFileSync(join(dataDir, 'songs', `${id}.md`), 'utf8'));

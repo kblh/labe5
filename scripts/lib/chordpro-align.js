@@ -33,6 +33,22 @@ import { parseSong, ChordProError } from '../../public/app/chord/chordpro.js';
 /** @typedef {{line: number, kind: 'tablature'|'unparsable'|'overhang'|'tab-char'|'mid-word', detail: string}} Issue */
 
 const TOKEN_RE = /\[([^\]]*)\]/g;
+
+/**
+ * Issue details and reports must never quote lyrics: bracket content is shown only when it is one short
+ * token (no whitespace, at most 12 characters), otherwise just its length.
+ */
+export function safeBracket(content, [open, close] = ['[', ']']) {
+  const s = String(content ?? '');
+  return /^[^\s]{1,12}$/.test(s) ? `${open}${s}${close}` : `(text, ${[...s].length} znaků)`;
+}
+
+/** Applies safeBracket to every [..] and {..} in a message (e.g. a ChordProError text). */
+export function redactBrackets(msg) {
+  return String(msg)
+    .replace(/\[([^\]]*)\]/g, (_, c) => safeBracket(c))
+    .replace(/\{([^}]*)\}/g, (_, c) => safeBracket(c, ['{', '}']));
+}
 const DIRECTIVE_RE = /^\s*\{([^}]*)\}\s*$/;
 const VERSE_RE = /^\s*\d{1,2}\s*[.:]\s*/;
 // R. R: R, Ref. Ref: Ref : REF: ref: RF: R1, R2 Ref<space> ; never "Rok", "Ráno", ...
@@ -74,13 +90,13 @@ function merge(chordLine, textLine, prefixLen, lineNo, issues) {
     const c = Math.max(0, col - prefixLen);
     if (c >= body.length) {
       over.push(tok);
-      issues.push({ line: lineNo, kind: 'overhang', detail: `${tok} at column ${col} is past the end of the text` });
+      issues.push({ line: lineNo, kind: 'overhang', detail: `${redactBrackets(tok)} at column ${col} is past the end of the text` });
       continue;
     }
     if (c > 0 && LETTER_RE.test(body[c - 1]) && LETTER_RE.test(body[c])) {
       const w0 = body.slice(0, c).search(/\S*$/);
       const w1 = c + body.slice(c).search(/\s|$/);
-      issues.push({ line: lineNo, kind: 'mid-word', detail: `${tok} inside "${body.slice(w0, w1)}"` });
+      issues.push({ line: lineNo, kind: 'mid-word', detail: `${redactBrackets(tok)} inside a word (${[...body.slice(w0, w1)].length} chars)` });
     }
     if (!at.has(c)) at.set(c, []);
     at.get(c).push(tok);
@@ -218,7 +234,7 @@ function normalizeToken(content, lineNo, issues) {
     return '';
   }
   if (TAB_RE.test(t)) {
-    issues.push({ line: lineNo, kind: 'tablature', detail: `[${content}] is a fingering, not a chord` });
+    issues.push({ line: lineNo, kind: 'tablature', detail: `${safeBracket(content)} is a fingering, not a chord` });
     return t;
   }
   const c = norm(t);
@@ -228,7 +244,7 @@ function normalizeToken(content, lineNo, issues) {
     const cs = parts.map(norm);
     if (cs.every(Boolean)) return cs.map((x) => `[${x}]`).join(' ');
   }
-  issues.push({ line: lineNo, kind: 'unparsable', detail: `[${content}] is not a chord, kept as text` });
+  issues.push({ line: lineNo, kind: 'unparsable', detail: `${safeBracket(content)} is not a chord, kept as text` });
   return t;
 }
 
@@ -278,7 +294,7 @@ export function importSong(raw) {
       }
       neutral.add(idx);
       const bad = lines[idx];
-      issues.push({ line: bad.line, kind: 'unparsable', detail: `${e.message.replace(/ \(line \d+\)$/, '')}; brackets kept as text` });
+      issues.push({ line: bad.line, kind: 'unparsable', detail: `${redactBrackets(e.message.replace(/ \(line \d+\)$/, ''))}; brackets kept as text` });
       bad.text = bad.text.replace(/[[{]/g, '(').replace(/[\]}]/g, ')');
     }
   }

@@ -17,9 +17,11 @@ export function readSalt(dataDir) {
   return salt;
 }
 
+// Creating: returns the existing (validated) salt or creates a new one. Use ONLY where a first-ever salt is
+// intended (the first seal into an empty songs/); everything else uses readSalt.
 export function loadSalt(dataDir) {
   const file = join(dataDir, '_meta', 'salt');
-  if (existsSync(file)) return fromB64(readFileSync(file, 'utf8').trim());
+  if (existsSync(file)) return readSalt(dataDir);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   mkdirSync(join(dataDir, '_meta'), { recursive: true });
   writeFileSync(file, toB64(salt) + '\n');
