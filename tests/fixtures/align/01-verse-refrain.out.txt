@@ -1,0 +1,9 @@
+{sov}
+[C]Pole je [F]zelené,
+[G]cesta je [C]dlouhá.
+{eov}
+
+{soc}
+[F]Zpívej si, [C]zpívej,
+[G]než přijde [C]noc.
+{eoc}

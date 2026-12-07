@@ -1,0 +1,10 @@
+{soc}
+[D]Hola, [A]hola,
+[D]kdo tu [A]je?
+{eoc}
+
+{soc}
+[D]Nikdo tu [G]není.
+{eoc}
+
+{comment: R:}

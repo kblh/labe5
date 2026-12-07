@@ -1,0 +1,233 @@
+// "Chords above the text line" -> ChordPro. Node only (import/migration tooling).
+//
+// Column rule: a chord whose "[" sits at column c of the chord line is inserted
+// before character c of the following text line (column measured on the full
+// line, before the "1." / "R:" prefix and the indentation are removed). Chords
+// that fall inside the removed prefix go to the start of the remaining text.
+//
+// Verified against the 98 songs of instructions/export-playlist.xml (742 chord/text
+// line pairs): counting how often a shifted column lands on a word start, offset 0
+// (the "[" column) scores 592 hits, +1 (the chord letter) 348, -1 274, +-2/3 less.
+// The source is not cleanly aligned (it was typed for a proportional font), so no
+// fixed shift fixes it; the "[" column is the best single rule and is kept as is.
+// Nothing is snapped: a chord inserted between two letters is reported as an
+// informational 'mid-word' issue only.
+//
+// Tabs expand to tab stops every 8 columns (a "[C]\t[G]" puts [G] at column 8).
+// On the two songs of the export that contain tabs this fits clearly better than
+// a fixed run of 8 spaces (80 vs 52 word-start hits of 110 chords).
+
+import { normalizeChord } from '../../public/app/chord/notation.js';
+import { parseSong, ChordProError } from '../../public/app/chord/chordpro.js';
+
+/** @typedef {{line: number, kind: 'tablature'|'unparsable'|'overhang'|'tab-char'|'mid-word', detail: string}} Issue */
+
+const TOKEN_RE = /\[([^\]]*)\]/g;
+const DIRECTIVE_RE = /^\s*\{([^}]*)\}\s*$/;
+const VERSE_RE = /^\s*\d{1,2}\s*[.:]\s*/;
+// R. R: R, Ref. Ref: Ref : REF: ref: RF: R1, R2 Ref<space> ; never "Rok", "Ráno", ...
+const CHORUS_RE = /^\s*(?:ref|rf|r)(?:\s*\d+)?(?:\s*[.:,]|(?=\s|$))\s*/i;
+const TAB_RE = /(?:^|\()[0-9xX]{6}(?:\)|$)/;
+const LETTER_RE = /\p{L}/u;
+
+function expandTabs(line) {
+  let out = '';
+  for (const ch of line) out += ch === '\t' ? ' '.repeat(8 - (out.length % 8)) : ch;
+  return out;
+}
+
+const isBlank = (l) => l.trim() === '';
+const isChordLine = (l) => l.includes('[') && l.replace(TOKEN_RE, '').trim() === '';
+
+function marker(line) {
+  const v = VERSE_RE.exec(line);
+  if (v) return { type: 'verse', len: v[0].length };
+  const r = CHORUS_RE.exec(line);
+  if (r) return { type: 'chorus', len: r[0].length };
+  return null;
+}
+
+const isMarkerOnly = (l) => {
+  const m = marker(l);
+  return m !== null && m.len >= l.length;
+};
+const isTextLine = (l) => l !== undefined && !isBlank(l) && !isChordLine(l) && !isMarkerOnly(l);
+
+const chordTokens = (line) => [...line.matchAll(TOKEN_RE)].map((m) => ({ col: m.index, tok: m[0] }));
+
+// Insert the chords of chordLine into textLine; prefixLen chars of textLine are dropped.
+function merge(chordLine, textLine, prefixLen, lineNo, issues) {
+  const body = textLine.slice(prefixLen);
+  const at = new Map(); // body position -> tokens
+  const over = [];
+  for (const { col, tok } of chordTokens(chordLine)) {
+    const c = Math.max(0, col - prefixLen);
+    if (c >= body.length) {
+      over.push(tok);
+      issues.push({ line: lineNo, kind: 'overhang', detail: `${tok} at column ${col} is past the end of the text` });
+      continue;
+    }
+    if (c > 0 && LETTER_RE.test(body[c - 1]) && LETTER_RE.test(body[c])) {
+      const w0 = body.slice(0, c).search(/\S*$/);
+      const w1 = c + body.slice(c).search(/\s|$/);
+      issues.push({ line: lineNo, kind: 'mid-word', detail: `${tok} inside "${body.slice(w0, w1)}"` });
+    }
+    if (!at.has(c)) at.set(c, []);
+    at.get(c).push(tok);
+  }
+  let out = '';
+  for (let i = 0; i < body.length; i++) out += (at.get(i) ?? []).join('') + body[i];
+  return out + over.join(' ');
+}
+
+function alignInternal(raw) {
+  const issues = [];
+  const src = String(raw)
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l, i) => {
+      if (l.includes('\t')) {
+        issues.push({ line: i + 1, kind: 'tab-char', detail: 'tab expanded to 8-column tab stops' });
+        l = expandTabs(l);
+      }
+      return l.replaceAll('[:', '|:').replaceAll(':]', ':|').trimEnd();
+    });
+
+  const out = []; // {text, line}
+  let open = null; // 'verse' | 'chorus'
+  const emit = (text, line) => out.push({ text, line });
+  const close = (line) => {
+    if (!open) return;
+    emit(open === 'verse' ? '{eov}' : '{eoc}', line);
+    emit('', line);
+    open = null;
+  };
+  const start = (type, line) => {
+    close(line);
+    open = type;
+    emit(type === 'verse' ? '{sov}' : '{soc}', line);
+  };
+
+  for (let i = 0; i < src.length; i++) {
+    const l = src[i];
+    const lineNo = i + 1;
+    if (isBlank(l)) {
+      close(lineNo);
+      emit('', lineNo);
+      continue;
+    }
+    if (isChordLine(l)) {
+      const next = src[i + 1];
+      if (isTextLine(next)) {
+        const m = marker(next);
+        if (m) start(m.type, lineNo);
+        const prefixLen = m ? m.len : next.length - next.trimStart().length;
+        // a merged line is attributed to the chord line: that is where its brackets were typed
+        emit(merge(l, next, prefixLen, lineNo, issues), lineNo);
+        i++;
+      } else {
+        emit(chordTokens(l).map((t) => t.tok).join(' '), lineNo);
+      }
+      continue;
+    }
+    const m = marker(l);
+    if (m && m.len >= l.length) {
+      // marker alone: opens a section, or (followed by blank/EOF) refers to a repeated chorus/verse
+      const next = src[i + 1];
+      if (next === undefined || isBlank(next)) {
+        close(lineNo);
+        emit(`{comment: ${l.trim()}}`, lineNo);
+      } else {
+        start(m.type, lineNo);
+      }
+      continue;
+    }
+    if (m) start(m.type, lineNo);
+    emit(l.slice(m ? m.len : 0).trimStart(), lineNo);
+  }
+  close(src.length);
+
+  // collapse blank runs, trim leading/trailing blanks
+  const lines = [];
+  for (const o of out) {
+    if (o.text === '' && (lines.length === 0 || lines[lines.length - 1].text === '')) continue;
+    lines.push(o);
+  }
+  while (lines.length && lines[lines.length - 1].text === '') lines.pop();
+  return { lines, issues };
+}
+
+/** @returns {{text: string, issues: Issue[]}} */
+export function alignToChordPro(raw) {
+  const { lines, issues } = alignInternal(raw);
+  return { text: lines.map((l) => l.text).join('\n'), issues };
+}
+
+function norm(s) {
+  return normalizeChord(s.replace(/7maj$/, 'maj7'));
+}
+
+// Replace one bracket's content; returns the replacement text.
+function normalizeToken(content, lineNo, issues) {
+  const t = content.trim();
+  if (t === '') {
+    issues.push({ line: lineNo, kind: 'unparsable', detail: 'empty []' });
+    return '';
+  }
+  if (TAB_RE.test(t)) {
+    issues.push({ line: lineNo, kind: 'tablature', detail: `[${content}] is a fingering, not a chord` });
+    return t;
+  }
+  const c = norm(t);
+  if (c) return `[${c}]`;
+  const parts = t.split(/[\s,]+/).filter(Boolean);
+  if (parts.length > 1) {
+    const cs = parts.map(norm);
+    if (cs.every(Boolean)) return cs.map((x) => `[${x}]`).join(' ');
+  }
+  issues.push({ line: lineNo, kind: 'unparsable', detail: `[${content}] is not a chord, kept as text` });
+  return t;
+}
+
+function normalizeInternal(lines, issues) {
+  const out = [];
+  for (const { text, line } of lines) {
+    if (DIRECTIVE_RE.test(text)) {
+      out.push({ text, line });
+      continue;
+    }
+    const res = text.replace(TOKEN_RE, (_, content) => normalizeToken(content, line, issues));
+    if (!isBlank(text) && isBlank(res)) continue; // line consisted only of removed brackets
+    out.push({ text: res.trimEnd(), line });
+  }
+  return out;
+}
+
+/** @returns {{text: string, issues: Issue[]}} */
+export function normalizeSong(text) {
+  const issues = [];
+  const lines = String(text)
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((t, i) => ({ text: t, line: i + 1 }));
+  return { text: normalizeInternal(lines, issues).map((l) => l.text).join('\n'), issues };
+}
+
+/** Align + normalize; the result always passes parseSong. Issue lines refer to `raw`. */
+export function importSong(raw) {
+  const { lines: aligned, issues } = alignInternal(raw);
+  const lines = normalizeInternal(aligned, issues);
+  // safety net: neutralise whatever parseSong still rejects (e.g. "{R}" typed as text)
+  for (let guard = 0; guard <= lines.length; guard++) {
+    try {
+      parseSong(lines.map((l) => l.text).join('\n'));
+      break;
+    } catch (e) {
+      if (!(e instanceof ChordProError)) throw e;
+      const bad = lines[e.line - 1];
+      issues.push({ line: bad.line, kind: 'unparsable', detail: `${e.message.replace(/ \(line \d+\)$/, '')}; kept as text` });
+      bad.text = bad.text.replace(TOKEN_RE, '$1').replaceAll('{', '(').replaceAll('}', ')');
+    }
+  }
+  return { text: lines.map((l) => l.text).join('\n'), issues };
+}
