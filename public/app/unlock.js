@@ -2,6 +2,8 @@
 //
 // createVault({data, keyStore, crypto?, yieldFn?, batchSize?, storeTimeoutMs?}) -> Vault
 //   state            'locked' | 'unlocked' (getter)
+//   hasEncryptedSongs() -> boolean  false when data has no blob-carrying songs (unlock then returns false
+//                    for that reason, not a wrong gesture; UIs show NO_SONGS_MESSAGE)
 //   failed           ids of songs whose blob did not decrypt during the last successful unlock (getter)
 //   unlockWithGesture(points) -> Promise<boolean>   never rejects
 //   tryRestore()     -> Promise<boolean>  uses the key from keyStore; a key that no longer decrypts is cleared
@@ -22,6 +24,8 @@
 // Decryption runs in batches of `batchSize` with `yieldFn()` awaited between batches to keep the UI responsive.
 // Any newer operation (lock, unlock, restore, setData) supersedes an in-flight one, which then returns false.
 import { deriveKey, decryptWith, fromB64, gestureKey, isBlob } from './crypto.js';
+
+export const NO_SONGS_MESSAGE = 'Data neobsahují žádné zašifrované písně – zkus aplikaci obnovit (Ctrl+Shift+R) nebo spusť znovu npm run build.';
 
 const defaultYield = () => new Promise((resolve) => setTimeout(resolve, 0));
 const VERIFY_COUNT = 3;
@@ -186,6 +190,7 @@ export function createVault({ data, keyStore, crypto = {}, yieldFn = defaultYiel
   return {
     get state() { return state; },
     get failed() { return [...failed]; },
+    hasEncryptedSongs: () => songsWithBlob().length > 0,
     unlockWithGesture,
     tryRestore,
     lock,
@@ -210,6 +215,7 @@ export function createPlainVault(data) {
   return {
     get state() { return 'unlocked'; },
     get failed() { return []; },
+    hasEncryptedSongs: () => true,
     unlockWithGesture: async () => true,
     tryRestore: async () => true,
     lock: async () => {},

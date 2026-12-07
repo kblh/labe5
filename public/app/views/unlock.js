@@ -3,9 +3,11 @@
 // renderUnlock({vault, onUnlocked, message?}) -> HTMLElement
 //   Wrong gesture -> "Špatné gesto" (no detail), grid flashes and resets, input stays ignored for
 //   WRONG_DELAY_MS to blunt brute force from the UI. While decrypting -> "Odemykám…", input ignored.
+//   Data without encrypted songs -> NO_SONGS_MESSAGE, no flash, no delay.
 //   Success -> onUnlocked(). The gesture itself is never shown or logged.
 import { gestureGrid, flashError } from '../ui/gesture.js';
 import { MIN_POINTS } from '../crypto.js';
+import { NO_SONGS_MESSAGE } from '../unlock.js';
 
 const WRONG_DELAY_MS = 400;
 let seq = 0;
@@ -57,6 +59,15 @@ export function renderUnlock({ vault, onUnlocked, message }) {
         grid.removeAttribute('aria-busy');
         busy = false;
         onUnlocked?.();
+        return;
+      }
+      let empty = false;
+      try { empty = vault.hasEncryptedSongs?.() === false; } catch { empty = false; }
+      if (empty) {
+        // not a wrong gesture: no error flash, the stored key stays untouched
+        setStatus(NO_SONGS_MESSAGE, 'error');
+        grid.removeAttribute('aria-busy');
+        busy = false;
         return;
       }
       setStatus('Špatné gesto', 'error');

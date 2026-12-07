@@ -2,7 +2,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deriveKey, decryptWith, encryptWith, toB64 } from '../public/app/crypto.js';
-import { createVault, createPlainVault } from '../public/app/unlock.js';
+import { createVault, createPlainVault, NO_SONGS_MESSAGE } from '../public/app/unlock.js';
 import { createKeyStore, saveKey, loadKey, clearKey } from '../public/app/key-store.js';
 
 const GESTURE = [0, 1, 2, 5, 8];
@@ -490,4 +490,21 @@ test('unlock.js and key-store.js use no DOM globals and never log secrets', () =
     assert.doesNotMatch(src, /console\.(log|info|debug|error)/, f);
   }
   assert.doesNotMatch(readFileSync(new URL('../public/app/unlock.js', import.meta.url), 'utf8'), /indexedDB/);
+});
+
+test('hasEncryptedSongs distinguishes empty data from a wrong gesture; setData updates it', async () => {
+  const v = vaultOf(fakeKeyStore(null), mkData(SALT, []));
+  assert.equal(v.hasEncryptedSongs(), false);
+  assert.equal(await v.unlockWithGesture(GESTURE), false);
+  assert.equal(vaultOf(fakeKeyStore(null), mkData(SALT, [{ id: 'a', text: 'plain' }])).hasEncryptedSongs(), false);
+  const w = vaultOf(fakeKeyStore(null), data);
+  assert.equal(w.hasEncryptedSongs(), true);
+  assert.equal(await w.unlockWithGesture(WRONG), false);
+  assert.equal(w.hasEncryptedSongs(), true);
+  await w.setData(mkData(SALT, []));
+  assert.equal(w.hasEncryptedSongs(), false);
+  assert.equal(createPlainVault(data).hasEncryptedSongs(), true);
+  assert.match(NO_SONGS_MESSAGE, /Data neobsahují žádné zašifrované písně/);
+  assert.match(NO_SONGS_MESSAGE, /Ctrl\+Shift\+R/);
+  assert.match(NO_SONGS_MESSAGE, /npm run build/);
 });
