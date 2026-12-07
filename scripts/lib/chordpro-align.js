@@ -217,17 +217,26 @@ export function normalizeSong(text) {
 export function importSong(raw) {
   const { lines: aligned, issues } = alignInternal(raw);
   const lines = normalizeInternal(aligned, issues);
-  // safety net: neutralise whatever parseSong still rejects (e.g. "{R}" typed as text)
-  for (let guard = 0; guard <= lines.length; guard++) {
+  // Safety net: neutralise whatever parseSong still rejects (e.g. "{R}" typed as text).
+  // Every bracket and brace character of the offending line becomes a parenthesis, so a
+  // neutralised line can never be rejected again: each round fixes a new line, and
+  // lines.length + 1 rounds always suffice.
+  const neutral = new Set();
+  for (let round = 0; ; round++) {
+    const text = lines.map((l) => l.text).join('\n');
     try {
-      parseSong(lines.map((l) => l.text).join('\n'));
-      break;
+      parseSong(text);
+      return { text, issues };
     } catch (e) {
       if (!(e instanceof ChordProError)) throw e;
-      const bad = lines[e.line - 1];
-      issues.push({ line: bad.line, kind: 'unparsable', detail: `${e.message.replace(/ \(line \d+\)$/, '')}; kept as text` });
-      bad.text = bad.text.replace(TOKEN_RE, '$1').replaceAll('{', '(').replaceAll('}', ')');
+      const idx = e.line - 1;
+      if (round > lines.length || neutral.has(idx) || !lines[idx]) {
+        throw new Error(`importSong: cannot make output parseable (${e.message})`);
+      }
+      neutral.add(idx);
+      const bad = lines[idx];
+      issues.push({ line: bad.line, kind: 'unparsable', detail: `${e.message.replace(/ \(line \d+\)$/, '')}; brackets kept as text` });
+      bad.text = bad.text.replace(/[[{]/g, '(').replace(/[\]}]/g, ')');
     }
   }
-  return { text: lines.map((l) => l.text).join('\n'), issues };
 }

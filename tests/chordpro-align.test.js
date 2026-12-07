@@ -118,6 +118,45 @@ test('importSong: output always passes parseSong, even with brace noise', () => 
   assert.ok(issues.some((i) => i.kind === 'unparsable' && i.line === 1));
 });
 
+test('importSong: brackets nested so that removal creates a new pair are neutralised (reproducer)', () => {
+  const { text, issues } = importSong('{ x1C}x.. [\t[[][C]\t:R1}.C]]x');
+  assert.doesNotThrow(() => parseSong(text));
+  assert.ok(issues.some((i) => i.kind === 'unparsable'));
+});
+
+const JUNK = [
+  '{ x1C}x.. [\t[[][C]\t:R1}.C]]x',
+  '[[C]]',
+  '[[[C]]]\n[[G]',
+  '[C\n]C[',
+  ']][[',
+  '[C]]] [[[G]',
+  '{sov}',
+  '{eov}\n{soc}',
+  '{x}\n{y}\n{sov}\n{eoc}',
+  '{',
+  '}{',
+  '{comment: [C]}',
+  'R:',
+  'R:\nR:\n1.',
+  '1.\n\n2.\nR.',
+  '[:\n:]',
+  '[: [C] :]\n[ : ]',
+  '[C]   [G]\nR: [[x]]',
+  '\t[\t]\t\n[\t[C\t]]',
+  '[]\n[]\n{}\n[{}]',
+  '[{sov}]\n[{eov}]',
+  '  [Ami]\n  {soc}\n[x02210]] [[D5+(xx4332)]',
+];
+test('importSong: junk input never yields text that parseSong rejects', () => {
+  for (const raw of JUNK) {
+    const { text } = importSong(raw);
+    assert.doesNotThrow(() => parseSong(text), JSON.stringify(raw));
+  }
+});
+
+// instructions/export-playlist.xml holds full lyrics, so it is gitignored and only
+// present locally; the test skips when the file is missing.
 const XML = join(here, '..', 'instructions', 'export-playlist.xml');
 test('importSong: every song of the real export parses', { skip: !existsSync(XML) }, () => {
   const xml = readFileSync(XML, 'utf8');
