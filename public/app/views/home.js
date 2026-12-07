@@ -99,11 +99,16 @@ export function renderHome({ store, query, texts, navigate }) {
   root.append(controls, status, results);
 
   function update(nextQuery, nextTexts) {
+    const prevQ = state.query?.q ?? '';
     state = { query: nextQuery ?? {}, texts: nextTexts === undefined ? state.texts : nextTexts };
     const m = homeModel({ store, query: state.query, texts: state.texts });
-    // Incoming query differs from the box (history back etc.): a pending draft is stale.
-    if (input.value !== m.q) debouncer.cancel();
-    if (input.value !== m.q) input.value = m.q; // e.g. history back; no-op while typing
+    // Incoming query differs from the box (history back etc.): a pending draft is stale. But when the
+    // query did not change (e.g. the vault unlocked) and the user is typing, keep their text and draft.
+    const typing = document.activeElement === input && (state.query.q ?? '') === prevQ;
+    if (input.value !== m.q && !typing) {
+      debouncer.cancel();
+      input.value = m.q;
+    }
     letterBar.update(m.letters);
     radios.get(m.mode).checked = true;
     const s = statusText(m);

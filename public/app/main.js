@@ -1,4 +1,5 @@
-import { parseHash } from './router.js';
+import { parseHash, isRouteHash } from './router.js';
+import { statusModel } from './status.js';
 import { loadData, buildStore } from './store.js';
 import { renderNotFound } from './views/not-found.js';
 import { renderHome } from './views/home.js';
@@ -160,7 +161,9 @@ function navSection(route) {
 
 function render() {
   if (!store) return;
-  const route = parseHash(location.hash);
+  // In-page anchors (e.g. "#app") are not routes: keep the current view; with none yet, show home.
+  if (!isRouteHash(location.hash) && current) return;
+  const route = parseHash(isRouteHash(location.hash) ? location.hash : '');
   const sameView = current && current.route === route.route && current.id === route.id;
   if (sameView && current.handle?.update && app.contains(current.handle.el)) {
     try {
@@ -225,6 +228,7 @@ async function start() {
   try {
     data = await loadData(FIXTURE ? 'dev/fixture.json' : 'data.json');
     store = buildStore(data);
+    setStatus({ hash: data?.meta?.hash ?? '', built: data?.meta?.built ?? '' });
   } catch (e) {
     showError('Zpěvník se nepodařilo načíst', e.message);
     return;
@@ -254,7 +258,41 @@ function initServiceWorker() {
   });
 }
 
+// --- skip link ---
+// "#app" would change the hash the router owns; just move focus to the main content instead.
+function initSkipLink() {
+  document.querySelector('.skip-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    app.focus();
+  });
+}
+
+// --- status line: data version + offline state (app/status.js) ---
+const statusEl = document.getElementById('app-status');
+const statusState = { hash: '', built: '', swReady: false, online: navigator.onLine !== false };
+function renderStatus() {
+  if (!statusEl) return;
+  const text = statusModel(statusState);
+  statusEl.textContent = text;
+  statusEl.hidden = !text;
+}
+function setStatus(patch) {
+  Object.assign(statusState, patch);
+  renderStatus();
+}
+function initStatus() {
+  window.addEventListener('online', () => setStatus({ online: true }));
+  window.addEventListener('offline', () => setStatus({ online: false }));
+  try {
+    // .ready never rejects, it only resolves once a worker is active; unsupported -> no "offline připraveno"
+    navigator.serviceWorker?.ready?.then(() => setStatus({ swReady: true }), () => {});
+  } catch { /* not supported */ }
+  renderStatus();
+}
+
 initThemeToggle();
+initSkipLink();
+initStatus();
 window.addEventListener('hashchange', render);
 start();
 initServiceWorker();

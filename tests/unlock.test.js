@@ -130,15 +130,74 @@ test('one corrupted blob among three -> unlocks, failed lists it, others decrypt
   assert.equal(v.texts().size, 2);
 });
 
-test('damaged FIRST blob (the verification blob) -> false, nothing saved', async () => {
+const damage = (t) => {
+  const [, iv, ct] = t.split('.');
+  return `v2.${iv}.AAAA${ct.slice(4)}`;
+};
+
+test('damaged FIRST blob is tolerated: any of the first 3 blobs verifies the key', async () => {
   const songs = data.songs.map((s) => ({ ...s }));
-  const [, iv, ct] = songs[0].text.split('.');
-  songs[0].text = `v2.${iv}.AAAA${ct.slice(4)}`;
+  songs[0].text = damage(songs[0].text);
+  const ks = fakeKeyStore();
+  const v = vaultOf(ks, mkData(SALT, songs));
+  assert.equal(await v.unlockWithGesture(GESTURE), true);
+  assert.equal(v.state, 'unlocked');
+  assert.deepEqual(v.failed, ['s1']);
+  assert.equal(v.text('s2'), PLAIN.s2);
+  assert.equal(ks.calls.save, 1);
+});
+
+test('first 3 blobs damaged -> false even if a later one would decrypt; nothing saved', async () => {
+  const songs = data.songs.map((s) => ({ ...s, text: damage(s.text) }));
+  songs.push({ id: 's4', title: 'S4', text: await encryptWith(key, 'čtvrtá') });
   const ks = fakeKeyStore();
   const v = vaultOf(ks, mkData(SALT, songs));
   assert.equal(await v.unlockWithGesture(GESTURE), false);
   assert.equal(v.state, 'locked');
   assert.equal(ks.calls.save, 0);
+});
+
+test('tryRestore: damaged first blob does not clear the stored key', async () => {
+  const songs = data.songs.map((s) => ({ ...s }));
+  songs[0].text = damage(songs[0].text);
+  const ks = fakeKeyStore(key);
+  const v = vaultOf(ks, mkData(SALT, songs));
+  assert.equal(await v.tryRestore(), true);
+  assert.equal(ks.calls.clear, 0);
+  assert.equal(ks.stored, key);
+});
+
+test('no blobs in data: unlock/restore return false WITHOUT clearing the stored key', async () => {
+  const empty = mkData(SALT, [{ id: 'a', title: 'A', text: 'not a blob' }]);
+  const ks = fakeKeyStore(key);
+  const v = vaultOf(ks, empty);
+  assert.equal(await v.tryRestore(), false);
+  assert.equal(await v.unlockWithGesture(GESTURE), false);
+  assert.equal(ks.calls.clear, 0);
+  assert.equal(ks.stored, key);
+  const v2 = vaultOf(fakeKeyStore(key), mkData(SALT, []));
+  assert.equal(await v2.tryRestore(), false);
+});
+
+test('setData with no blobs while unlocked: locks in memory but keeps the stored key', async () => {
+  const ks = fakeKeyStore();
+  const v = vaultOf(ks);
+  await v.unlockWithGesture(GESTURE);
+  assert.equal(await v.setData(mkData(SALT, [])), false);
+  assert.equal(v.state, 'locked');
+  assert.equal(v.texts().size, 0);
+  assert.equal(ks.calls.clear, 0);
+  assert.equal(ks.stored, key);
+});
+
+test('setData: damaged first blob keeps the vault unlocked', async () => {
+  const v = vaultOf(fakeKeyStore());
+  await v.unlockWithGesture(GESTURE);
+  const songs = data.songs.map((s) => ({ ...s }));
+  songs[0].text = damage(songs[0].text);
+  assert.equal(await v.setData(mkData(SALT, songs)), true);
+  assert.equal(v.state, 'unlocked');
+  assert.deepEqual(v.failed, ['s1']);
 });
 
 test('a first song with no blob at all is skipped for verification and listed as failed', async () => {

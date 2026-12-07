@@ -3,6 +3,12 @@ const LISTS = { songs: 'song', authors: 'author', playlists: 'playlist', tags: '
 const PLURAL = { song: 'songs', author: 'authors', playlist: 'playlists', tag: 'tags' };
 const NOTFOUND = { route: 'notfound', id: null, query: {} };
 
+/** True for app routes: empty hash or "#/...". In-page anchors like the skip link's "#app" are not routes. */
+export function isRouteHash(hash) {
+  const h = String(hash ?? '');
+  return h === '' || h === '#' || h.startsWith('#/');
+}
+
 export function parseHash(hash) {
   const raw = String(hash ?? '').replace(/^#\/?/, '');
   const qi = raw.indexOf('?');

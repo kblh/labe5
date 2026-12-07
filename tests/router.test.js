@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHash, buildHash } from '../public/app/router.js';
+import { parseHash, buildHash, isRouteHash } from '../public/app/router.js';
 
 test('home variants', () => {
   for (const h of ['', '#', '#/', undefined, null]) assert.equal(parseHash(h).route, 'home');
@@ -56,4 +56,9 @@ test('round trip', () => {
     assert.equal(p.id, opts.id ?? null);
     assert.deepEqual(p.query, opts.query ?? {});
   }
+});
+
+test('isRouteHash: only empty hash and "#/..." are routes (skip link "#app" is not)', () => {
+  for (const h of ['', '#', '#/', '#/authors', '#/songs/x?q=1', undefined, null]) assert.equal(isRouteHash(h), true, String(h));
+  for (const h of ['#app', '#main', '#top']) assert.equal(isRouteHash(h), false, h);
 });
