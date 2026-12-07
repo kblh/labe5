@@ -3,14 +3,22 @@ import { loadData, buildStore } from './store.js';
 import { plural } from './text.js';
 import { renderNotFound } from './views/not-found.js';
 import { renderHome } from './views/home.js';
+import { createVault } from './unlock.js';
+import { createKeyStore } from './key-store.js';
+import { createUnlockDialog } from './unlock-dialog.js';
 
 const THEME_KEY = 'labe5.theme';
 const THEME_COLORS = { dark: '#000000', light: '#faf7f2' };
 const APP_TITLE = 'Labe5 – zpěvník';
+const RESTORE_TIMEOUT_MS = 1500;
 
 const app = document.getElementById('app');
 let store = null;
-let texts = null; // decrypted song texts Map<id,string>; set by the vault (Task 13). null = locked.
+let vault = null; // see unlock.js; created after the first successful data load
+let unlockDialog = null;
+const LOCKABLE = true; // false for a plain (dev fixture) vault, whose lock() is a no-op
+// decrypted song texts Map<id,string>, or null while locked
+const texts = () => (vault?.state === 'unlocked' ? vault.texts() : null);
 let current = null; // {route, id, handle} of the last rendered view; handle = {update, focus} if the view has them
 let firstRender = true;
 
@@ -33,6 +41,43 @@ function initThemeToggle() {
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
 }
+
+// --- unlock ---
+// requestUnlock({message?}) -> Promise<boolean>: opens the modal unlock dialog (resolves true at once when
+// already unlocked). For views that need song texts: vault.text(id) === null -> await requestUnlock().
+// Also passed to every view as ctx.requestUnlock, together with ctx.vault.
+export function requestUnlock(opts) {
+  return unlockDialog ? unlockDialog.open(opts) : Promise.resolve(false);
+}
+
+// Non-blocking banner on the home page while locked (titles and lists work without unlocking).
+const unlockBanner = document.createElement('button');
+unlockBanner.type = 'button';
+unlockBanner.className = 'unlock-banner';
+unlockBanner.textContent = 'Odemknout fulltext a písně';
+unlockBanner.addEventListener('click', async () => {
+  if (await requestUnlock()) app.focus({ preventScroll: true });
+});
+
+const lockBtn = document.getElementById('lock-btn');
+lockBtn?.addEventListener('click', () => {
+  vault?.lock();
+  // the button hides itself; keep focus somewhere sensible
+  (unlockBanner.isConnected ? unlockBanner : app).focus({ preventScroll: true });
+});
+
+function syncLockUi() {
+  const unlocked = vault?.state === 'unlocked';
+  if (lockBtn) lockBtn.hidden = !unlocked || !LOCKABLE;
+  unlockBanner.hidden = unlocked;
+}
+
+function onVaultChange() {
+  syncLockUi();
+  render(); // home updates in place with the new texts; other views re-render
+}
+
+const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(r, ms, fallback))]);
 
 // --- views: registry, easy to extend ---
 // A view is (container, {store, route}) => string | void (title part).
@@ -69,8 +114,8 @@ registerView('notfound', renderNotFound);
 
 // Home keeps a live handle so query-only hash changes update it in place (no re-render, input keeps focus).
 registerView('home', (container, { store, route }) => {
-  const handle = renderHome({ store, query: route.query, texts, navigate });
-  container.replaceChildren(handle.el);
+  const handle = renderHome({ store, query: route.query, texts: texts(), navigate });
+  container.replaceChildren(unlockBanner, handle.el);
   viewHandle = handle;
   return 'Písně';
 });
@@ -101,7 +146,7 @@ function render() {
   const sameView = current && current.route === route.route && current.id === route.id;
   if (sameView && current.handle?.update && app.contains(current.handle.el)) {
     try {
-      current.handle.update(route.query, texts);
+      current.handle.update(route.query, texts());
     } catch (e) {
       console.error(e);
       showError('Zobrazení selhalo', e.message);
@@ -112,7 +157,7 @@ function render() {
   let title;
   viewHandle = null;
   try {
-    title = view(app, { store, route });
+    title = view(app, { store, route, vault, requestUnlock });
   } catch (e) {
     console.error(e);
     showError('Zobrazení selhalo', e.message);
@@ -156,12 +201,25 @@ function showError(heading, message) {
 
 async function start() {
   app.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Načítám…' }));
+  let data;
   try {
-    store = buildStore(await loadData('data.json'));
+    data = await loadData('data.json');
+    store = buildStore(data);
   } catch (e) {
     showError('Zpěvník se nepodařilo načíst', e.message);
     return;
   }
+  if (!vault) {
+    vault = createVault({ data, keyStore: createKeyStore() });
+    unlockDialog = createUnlockDialog({ vault });
+    // A hung IndexedDB must not block the app: after the timeout start locked; a late success still
+    // unlocks through onChange.
+    await withTimeout(vault.tryRestore(), RESTORE_TIMEOUT_MS, false);
+    vault.onChange(onVaultChange);
+  } else {
+    await vault.setData(data);
+  }
+  syncLockUi();
   render();
 }
 

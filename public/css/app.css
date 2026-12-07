@@ -226,6 +226,107 @@ h1 { font-size: var(--font-size-xl); line-height: 1.25; margin-block: var(--spac
   contain-intrinsic-block-size: auto 20rem;
 }
 
+/* Unlock */
+.unlock-banner {
+  display: block;
+  inline-size: 100%;
+  margin-block-end: var(--space-3);
+  padding-block: var(--space-2);
+  color: var(--accent);
+  border-style: dashed;
+  text-align: center;
+}
+
+.unlock-dialog {
+  inline-size: min(28rem, 100vw - 2 * var(--space-4));
+  max-block-size: calc(100dvh - 2 * var(--space-4));
+  padding: var(--space-4);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+.unlock-dialog:modal { overscroll-behavior: contain; }
+.unlock-dialog::backdrop {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.unlock-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.unlock-title { margin-block: 0; }
+.unlock-hint, .unlock-message { margin: 0; }
+.unlock-status { min-block-size: 1.6em; margin: 0; font-weight: 700; }
+.unlock-status[data-kind="error"] { color: var(--danger); }
+
+.gesture { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.gesture-pad {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  inline-size: min(18rem, 75vw);
+  aspect-ratio: 1;
+  touch-action: none; /* the drag draws, it must not scroll or zoom */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.gesture-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none; /* hit testing must reach the dots */
+}
+.gesture-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+.gesture-dot {
+  place-self: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  touch-action: none;
+}
+.gesture-dot::after {
+  content: "";
+  display: block;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.gesture-dot.is-on { border-color: var(--accent); }
+.gesture-dot.is-on::after { background: var(--accent); }
+.gesture-actions { display: flex; gap: var(--space-2); }
+.gesture[aria-busy="true"] .gesture-pad,
+.gesture[aria-busy="true"] .gesture-actions { opacity: 0.6; }
+.gesture.is-error .gesture-dot { border-color: var(--danger); }
+.gesture.is-error .gesture-line { stroke: var(--danger); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gesture.is-error .gesture-pad { animation: gesture-shake var(--motion-normal) ease-in-out 2; }
+}
+@keyframes gesture-shake {
+  25% { translate: -6px 0; }
+  75% { translate: 6px 0; }
+}
+
 @media (min-width: 40rem) {
   .app-header { padding-inline: var(--space-5); }
   main { padding: var(--space-5); }
