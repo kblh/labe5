@@ -21,7 +21,7 @@ function el(tag, className, text) {
 
 export function renderUnlock({ vault, onUnlocked, message }) {
   const id = `unlock-title-${++seq}`;
-  const root = el('section', 'unlock-panel');
+  const root = el('section', 'unlock-panel frame');
   root.setAttribute('aria-labelledby', id);
 
   const title = el('h1', 'unlock-title', 'Odemknout zpěvník');

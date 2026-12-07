@@ -207,7 +207,7 @@ function showError(heading, message) {
   destroyCurrent();
   current = null;
   const box = document.createElement('div');
-  box.className = 'error-state';
+  box.className = 'error-state frame';
   box.setAttribute('role', 'alert');
   const h = document.createElement('h1');
   h.textContent = heading;
