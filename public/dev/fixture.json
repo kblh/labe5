@@ -1,0 +1,174 @@
+{
+  "meta": {
+    "salt": "",
+    "hash": "fixture"
+  },
+  "songs": [
+    {
+      "id": "abeceda-u-ohne",
+      "title": "Abeceda u ohně",
+      "authors": [
+        "anna-vzorova"
+      ],
+      "tags": [
+        "tabor"
+      ],
+      "key": "C",
+      "text": "[C]Sedíme u ohně, [G]hvězdy nad námi,\n[Am]písnička se nese [F]nad tichými stráněmi.\n\nRefrén:\n[C]La la la, [G]vymyšlená [Am]písnička,\n[F]zpívej si ji [C]taky, [G]malá [C]chvilička."
+    },
+    {
+      "id": "bila-kralovna",
+      "title": "Bílá královna",
+      "authors": [
+        "bedrich-ukazkovy"
+      ],
+      "tags": [],
+      "key": "Dm",
+      "text": "[Dm]Bílá královna [C]nosí korunu z ledu,\n[Bb]nikdo ji nezná, [A]nikdo nejde k ledu zpět.\n\n[Dm]Ref: [C]Ha ha, [Bb]jen tak [A]pro nic za nic."
+    },
+    {
+      "id": "cesta-pres-pole",
+      "title": "Cesta přes pole",
+      "authors": [
+        "anna-vzorova"
+      ],
+      "tags": [
+        "tabor"
+      ],
+      "transpose": 2,
+      "key": "G",
+      "text": "[G]Jdu po cestě přes pole,\n[D]nikam nespěchám,\n[Em]slunce hřeje do čela, [C]já si broukám.\n\n[G]Pole voní [D]po dešti,\n[Em]je to prostě [C]ukázka [G]textu."
+    },
+    {
+      "id": "chata-na-kopci",
+      "title": "Chata na kopci",
+      "authors": [
+        "trio-nahodne"
+      ],
+      "tags": [],
+      "key": "Am",
+      "capo": 2,
+      "text": "[Am]Na kopci stojí chata,\n[G]dveře má dokořán,\n[F]kdo přijde, ten tam [E]zůstane do rána.\n\n[Am]Zpívej, chato, [G]zpívej,\n[F]vymyšleno [E]pro zkoušku."
+    },
+    {
+      "id": "chrpa-v-zite",
+      "title": "Chrpa v žitě",
+      "authors": [
+        "bedrich-ukazkovy"
+      ],
+      "tags": [],
+      "key": "D",
+      "text": "[D]Chrpa v žitě [A]modře kvete,\n[Bm]nikdo o ní [G]neví,\n[D]jen ten vítr, [A]co ji hladí,\n[G]a pár [A]vymyšlených [D]slov."
+    },
+    {
+      "id": "cizi-hvezdy",
+      "title": "Cizí hvězdy",
+      "authors": [
+        "trio-nahodne"
+      ],
+      "tags": [],
+      "key": "Em",
+      "text": "[Em]Cizí hvězdy nad střechou,\n[C]neznámé a [D]daleké,\n[Em]každá svítí [C]po svém, [D]jak se to [Em]hodí."
+    },
+    {
+      "id": "cerny-kocour",
+      "title": "Černý kocour",
+      "authors": [
+        "anna-vzorova"
+      ],
+      "tags": [
+        "ukolebavka"
+      ],
+      "key": "A",
+      "text": "[A]Černý kocour přešel [E]přes zahradu,\n[F#m]neptal se nikoho [D]na radu.\n\n[A]Mňau, mňau, [E]to je celé,\n[D]písnička [A]krátká a vesělá."
+    },
+    {
+      "id": "dest-na-strese",
+      "title": "Déšť na střeše",
+      "authors": [
+        "bedrich-ukazkovy",
+        "trio-nahodne"
+      ],
+      "tags": [
+        "ukolebavka"
+      ],
+      "key": "C",
+      "text": "[C]Déšť bubnuje na [Am]střechu,\n[F]kapky se honí [G]po okně,\n[C]spát se dá [Am]krásně,\n[F]když [G]venku [C]prší."
+    },
+    {
+      "id": "ukolebavka-pro-medvida",
+      "title": "Ukolébavka pro medvěda",
+      "authors": [
+        "anna-vzorova"
+      ],
+      "tags": [
+        "ukolebavka"
+      ],
+      "key": "F",
+      "text": "[F]Spi, medvídku, [C]spi,\n[Dm]zavři očka [Bb]dvě,\n[F]ráno bude [C]nový den,\n[Bb]med a [C]sladké [F]sny."
+    },
+    {
+      "id": "zimni-vecer",
+      "title": "Zimní večer",
+      "authors": [
+        "trio-nahodne"
+      ],
+      "tags": [],
+      "key": "Gm",
+      "text": "[Gm]Zimní večer, [Eb]sníh se třpytí,\n[Bb]v kamnech [F]praská polínko,\n[Gm]vymyšlená [Eb]melodie [Bb]pro [F]tichou [Gm]chvíli."
+    }
+  ],
+  "authors": [
+    {
+      "id": "anna-vzorova",
+      "name": "Anna Vzorová",
+      "sort": "Vzorová Anna",
+      "aliases": []
+    },
+    {
+      "id": "bedrich-ukazkovy",
+      "name": "Bedřich Ukázkový",
+      "sort": "Ukázkový Bedřich",
+      "aliases": [
+        "Béďa"
+      ]
+    },
+    {
+      "id": "trio-nahodne",
+      "name": "Trio Náhodné",
+      "sort": "Náhodné Trio",
+      "aliases": []
+    }
+  ],
+  "playlists": [
+    {
+      "id": "u-ohne",
+      "name": "U ohně",
+      "songs": [
+        "abeceda-u-ohne",
+        "cesta-pres-pole",
+        "chata-na-kopci",
+        "cizi-hvezdy"
+      ]
+    },
+    {
+      "id": "na-dobrou-noc",
+      "name": "Na dobrou noc",
+      "songs": [
+        "ukolebavka-pro-medvida",
+        "dest-na-strese",
+        "cerny-kocour"
+      ]
+    }
+  ],
+  "tags": [
+    {
+      "id": "tabor",
+      "name": "Tábor"
+    },
+    {
+      "id": "ukolebavka",
+      "name": "Ukolébavka"
+    }
+  ]
+}

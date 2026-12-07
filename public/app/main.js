@@ -9,7 +9,7 @@ import { renderPlaylists } from './views/playlists.js';
 import { renderPlaylist } from './views/playlist.js';
 import { renderTags } from './views/tags.js';
 import { renderTag } from './views/tag.js';
-import { createVault } from './unlock.js';
+import { createVault, createPlainVault } from './unlock.js';
 import { createKeyStore } from './key-store.js';
 import { createUnlockDialog } from './unlock-dialog.js';
 import { registerSw } from './sw-register.js';
@@ -24,7 +24,9 @@ const app = document.getElementById('app');
 let store = null;
 let vault = null; // see unlock.js; created after the first successful data load
 let unlockDialog = null;
-const LOCKABLE = true; // false for a plain (dev fixture) vault, whose lock() is a no-op
+// Dev only: ?fixture=1 loads unencrypted invented data (public/dev/fixture.json, see scripts/make-fixture.mjs).
+const FIXTURE = new URLSearchParams(location.search).get('fixture') === '1';
+const LOCKABLE = !FIXTURE; // a plain (dev fixture) vault is always unlocked, its lock() is a no-op
 // decrypted song texts Map<id,string>, or null while locked
 const texts = () => (vault?.state === 'unlocked' ? vault.texts() : null);
 let current = null; // {route, id, handle} of the last rendered view; handle = {update, focus, destroy} if the view has them
@@ -221,14 +223,14 @@ async function start() {
   app.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Načítám…' }));
   let data;
   try {
-    data = await loadData('data.json');
+    data = await loadData(FIXTURE ? 'dev/fixture.json' : 'data.json');
     store = buildStore(data);
   } catch (e) {
     showError('Zpěvník se nepodařilo načíst', e.message);
     return;
   }
   if (!vault) {
-    vault = createVault({ data, keyStore: createKeyStore() });
+    vault = FIXTURE ? createPlainVault(data) : createVault({ data, keyStore: createKeyStore() });
     unlockDialog = createUnlockDialog({ vault });
     // A hung IndexedDB must not block the app: after the timeout start locked; a late success still
     // unlocks through onChange.
