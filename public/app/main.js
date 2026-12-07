@@ -2,6 +2,7 @@ import { parseHash } from './router.js';
 import { loadData, buildStore } from './store.js';
 import { plural } from './text.js';
 import { renderNotFound } from './views/not-found.js';
+import { renderHome } from './views/home.js';
 
 const THEME_KEY = 'labe5.theme';
 const THEME_COLORS = { dark: '#000000', light: '#faf7f2' };
@@ -9,6 +10,9 @@ const APP_TITLE = 'Labe5 – zpěvník';
 
 const app = document.getElementById('app');
 let store = null;
+let texts = null; // decrypted song texts Map<id,string>; set by the vault (Task 13). null = locked.
+let current = null; // {route, id, handle} of the last rendered view; handle = {update, focus} if the view has them
+let firstRender = true;
 
 // --- theme ---
 export function setTheme(theme) {
@@ -63,6 +67,28 @@ function placeholder(route) {
 for (const r of Object.keys(PLACEHOLDERS)) registerView(r, placeholder(r));
 registerView('notfound', renderNotFound);
 
+// Home keeps a live handle so query-only hash changes update it in place (no re-render, input keeps focus).
+registerView('home', (container, { store, route }) => {
+  const handle = renderHome({ store, query: route.query, texts, navigate });
+  container.replaceChildren(handle.el);
+  viewHandle = handle;
+  return 'Písně';
+});
+let viewHandle = null;
+
+// navigate(hash, {replace}): replace uses history.replaceState (no history entry) and renders directly,
+// since replaceState does not fire hashchange.
+export function navigate(hash, { replace = false } = {}) {
+  if (replace) {
+    history.replaceState(null, '', hash);
+    render();
+  } else if (location.hash === hash) {
+    render();
+  } else {
+    location.hash = hash;
+  }
+}
+
 // --- rendering ---
 function navSection(route) {
   if (route === 'home' || route === 'song') return 'home';
@@ -72,8 +98,14 @@ function navSection(route) {
 function render() {
   if (!store) return;
   const route = parseHash(location.hash);
+  const sameView = current && current.route === route.route && current.id === route.id;
+  if (sameView && current.handle?.update && app.contains(current.handle.el)) {
+    current.handle.update(route.query, texts);
+    return;
+  }
   const view = views.get(route.route) ?? renderNotFound;
   let title;
+  viewHandle = null;
   try {
     title = view(app, { store, route });
   } catch (e) {
@@ -87,11 +119,20 @@ function render() {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  app.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  current = { route: route.route, id: route.id, handle: viewHandle };
+  // Only on real navigation (route/id changed), not for same-route re-renders or the first paint.
+  if (!sameView) {
+    if (!firstRender) {
+      app.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    viewHandle?.focus?.();
+  }
+  firstRender = false;
 }
 
 function showError(heading, message) {
+  current = null;
   const box = document.createElement('div');
   box.className = 'error-state';
   box.setAttribute('role', 'alert');
