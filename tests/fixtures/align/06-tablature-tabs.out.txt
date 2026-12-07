@@ -1,0 +1,5 @@
+[Ami] x02210
+[C] x32010
+D5+(xx4332)
+
+[Ami]Lesy za [C]horami

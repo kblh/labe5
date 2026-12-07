@@ -1,0 +1,10 @@
+node_modules/
+.env
+labe5-data/songs-src/
+labe5-data/Clippings/
+.DS_Store
+.superpowers/
+.claude/worktrees/
+instructions/export-playlist.xml
+public/sw.js
+public/precache.json

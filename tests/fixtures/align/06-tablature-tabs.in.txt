@@ -1,0 +1,6 @@
+[Ami]	[x02210]
+[C]	[x32010]
+[D5+(xx4332)]
+
+[Ami]	[C]
+Lesy za horami

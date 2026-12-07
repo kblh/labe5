@@ -1,0 +1,384 @@
+// Song detail view: header, reading toolbar, text with chords above syllables.
+//
+// renderSong({store, vault, requestUnlock, id, navigate}) -> {el, title, update, destroy}
+//   el       view root
+//   title    document title part (song title or 'Nenalezeno')
+//   update() re-checks the vault and re-renders ONLY the text area (main.js calls it on same-route renders,
+//            e.g. after a vault change); toolbar state, scroll position and focus are kept.
+//   destroy() removes every listener/timer, stops autoscroll and releases the wake lock. main.js calls it
+//            before rendering another view.
+// Locked vault (vault.text(id) === null while locked) -> calm locked state with an "Odemknout" button. The
+// vault's onChange is the primary re-render trigger; after requestUnlock() settles the text is re-checked
+// anyway, because it can resolve false while the vault still ends unlocked (Esc during decrypt).
+// Pure logic lives in song-model.js; DOM built with createElement/textContent only (data is untrusted).
+import { buildHash } from '../router.js';
+import {
+  getTranspose, setTranspose, resetTranspose,
+  getFontSize, setFontSize, getChordsVisible, setChordsVisible,
+  FONT_SIZE_MIN, FONT_SIZE_MAX,
+} from '../prefs.js';
+import { renderLine } from '../ui/chord-line.js';
+import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
+import { createWakeLockController } from '../wake-lock.js';
+
+export { songViewModel } from './song-model.js';
+
+const FONT_STEP = 2;
+// Autoscroll speeds: control spec (CONTROLS) + CSS px per second.
+const SPEEDS = [[CONTROLS.speed1, 15], [CONTROLS.speed2, 30], [CONTROLS.speed3, 55]];
+const SECTION_LABELS = { verse: 'Sloka', chorus: 'Refrén', bridge: 'Bridge' };
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// spec = CONTROLS entry {text, label?}: visible text and accessible name come only from that table
+// (Label in Name is unit-tested there).
+function button(spec, { pressed, className } = {}) {
+  const b = el('button', className ? `tool-btn ${className}` : 'tool-btn', spec.text);
+  b.type = 'button';
+  if (spec.label) b.setAttribute('aria-label', spec.label);
+  if (pressed !== undefined) b.setAttribute('aria-pressed', String(Boolean(pressed)));
+  return b;
+}
+
+function group(label, ...children) {
+  const g = el('div', 'tool-group');
+  g.setAttribute('role', 'group');
+  g.setAttribute('aria-label', label);
+  g.append(...children);
+  return g;
+}
+
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+function renderNotFoundSong() {
+  const root = el('div', 'song song-missing');
+  const p = el('p', 'muted', 'Tato píseň ve zpěvníku není. ');
+  const a = el('a', null, 'Zpět na seznam písní');
+  a.href = '#/';
+  p.append(a);
+  root.append(el('h1', null, 'Píseň nenalezena'), p);
+  return { el: root, title: 'Nenalezeno', update() {}, destroy() {} };
+}
+
+export function renderSong({ store, vault, requestUnlock, id }) {
+  const song = store.song(id);
+  if (!song) return renderNotFoundSong();
+
+  const cleanups = [];
+  const listen = (target, type, fn, opts) => {
+    target.addEventListener(type, fn, opts);
+    cleanups.push(() => target.removeEventListener(type, fn, opts));
+  };
+  let destroyed = false;
+
+  const def = Number.isInteger(song.transpose) ? song.transpose : 0;
+  let transpose = getTranspose(id, def);
+  let chordsVisible = getChordsVisible();
+  let fontSize = getFontSize();
+
+  const root = el('article', 'song');
+  root.style.setProperty('--song-font-size', `${fontSize}px`);
+
+  // --- header ---
+  const header = el('header', 'song-header');
+  const back = el('a', 'song-back', '← Písně');
+  back.href = '#/';
+  const h1 = el('h1', 'song-title', song.title ?? '');
+  header.append(back, h1);
+
+  const authors = store.authorsOf(song);
+  if (authors.length) {
+    const p = el('p', 'song-authors-line');
+    authors.forEach((a, i) => {
+      if (i) p.append(', ');
+      const link = el('a', null, a.name ?? a.id);
+      link.href = buildHash('author', { id: a.id });
+      p.append(link);
+    });
+    header.append(p);
+  }
+
+  const meta = el('p', 'song-meta muted');
+  const keyOut = el('span', 'song-key');
+  meta.append(keyOut);
+  const capo = songViewModel({ song, text: '' }).capo;
+  if (capo) meta.append(el('span', 'song-capo', `Kapodastr: ${capo}`));
+  header.append(meta);
+
+  const tags = (song.tags ?? []).map((t) => store.tag(t)).filter(Boolean);
+  if (tags.length) {
+    const ul = el('ul', 'song-tags');
+    ul.setAttribute('aria-label', 'Tagy');
+    for (const t of tags) {
+      const li = el('li');
+      const link = el('a', 'song-tag', t.name ?? t.id);
+      link.href = buildHash('tag', { id: t.id });
+      li.append(link);
+      ul.append(li);
+    }
+    header.append(ul);
+  }
+
+  // --- toolbar ---
+  const toolbar = el('div', 'song-toolbar');
+
+  // transposition
+  const down = button(CONTROLS.down);
+  const up = button(CONTROLS.up);
+  const reset = button(CONTROLS.reset, { className: 'tool-text' });
+  const tOut = el('output', 'transpose-value');
+  tOut.setAttribute('aria-live', 'polite');
+  tOut.setAttribute('aria-label', 'Posun v půltónech');
+  toolbar.append(group('Transpozice', down, tOut, up, reset));
+
+  // chords on/off
+  const chordsBtn = button(CONTROLS.chords, { pressed: chordsVisible, className: 'tool-text' });
+  // font size
+  const smaller = button(CONTROLS.smaller);
+  const bigger = button(CONTROLS.bigger);
+  toolbar.append(group('Zobrazení', chordsBtn, smaller, bigger));
+
+  // reading helpers: wake lock (only when supported) + autoscroll
+  const reading = [];
+  let wakeBtn = null;
+  if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
+    wakeBtn = button(CONTROLS.wake, { pressed: false, className: 'tool-text' });
+    reading.push(wakeBtn);
+  }
+  const scrollBtn = button(CONTROLS.scroll, { pressed: false, className: 'tool-text' });
+  reading.push(scrollBtn);
+  const speedBtns = SPEEDS.map(([spec]) => button(spec, { pressed: false }));
+  const speedGroup = group('Rychlost posouvání', ...speedBtns);
+  speedGroup.classList.add('tool-subgroup');
+  reading.push(speedGroup);
+  toolbar.append(group('Čtení', ...reading));
+
+  // YouTube (online only)
+  const ytUrl = safeHttpUrl(song.youtube);
+  let yt = null;
+  if (ytUrl) {
+    yt = el('a', 'tool-link', 'YouTube');
+    yt.href = ytUrl;
+    yt.target = '_blank';
+    yt.rel = 'noopener noreferrer';
+    toolbar.append(yt);
+    const syncOnline = () => { yt.hidden = !navigator.onLine; };
+    syncOnline();
+    listen(window, 'online', syncOnline);
+    listen(window, 'offline', syncOnline);
+  }
+
+  // --- text area ---
+  const textArea = el('div', 'song-text');
+  textArea.tabIndex = -1;
+  root.append(header, toolbar, textArea);
+
+  function renderSections(sections) {
+    const frag = document.createDocumentFragment();
+    for (const s of sections) {
+      if (s.type === 'comment') {
+        frag.append(el('p', 'comment', s.text));
+        continue;
+      }
+      const sec = el('section', `part part-${s.type}`);
+      const label = SECTION_LABELS[s.type];
+      if (label) sec.append(el('h2', 'visually-hidden', label));
+      for (const line of s.lines) sec.append(renderLine(line, { chordsVisible }));
+      frag.append(sec);
+    }
+    return frag;
+  }
+
+  function renderLocked() {
+    const box = el('div', 'song-locked');
+    box.append(el('p', 'song-locked-title', 'Text je zamčený'));
+    const btn = el('button', 'song-unlock-btn', CONTROLS.unlock.text);
+    btn.type = 'button';
+    btn.addEventListener('click', async () => {
+      try {
+        await requestUnlock?.();
+      } catch { /* dialog failure: stay locked */ }
+      if (destroyed) return;
+      const wasFocused = btn.isConnected && document.activeElement === btn;
+      refreshText();
+      // the button is gone once unlocked: keep focus in the text
+      if (!btn.isConnected && (wasFocused || document.activeElement === document.body)) {
+        textArea.focus({ preventScroll: true });
+      }
+    });
+    box.append(btn);
+    return box;
+  }
+
+  function refreshText() {
+    if (destroyed) return;
+    const text = vault?.text(id) ?? null;
+    const m = songViewModel({ song, text, transpose, chordsVisible });
+    keyOut.textContent = m.key ? `Tónina: ${m.key}` : '';
+    keyOut.hidden = !m.key;
+    tOut.textContent = signed(transpose);
+    if (text === null) {
+      textArea.replaceChildren(vault?.state === 'unlocked'
+        ? el('p', 'song-empty muted', 'Text této písně není k dispozici.')
+        : renderLocked());
+      return;
+    }
+    if (m.error) {
+      const p = el('p', 'song-error', m.error);
+      p.setAttribute('role', 'alert');
+      textArea.replaceChildren(p);
+      return;
+    }
+    if (!m.sections.length) {
+      textArea.replaceChildren(el('p', 'song-empty muted', 'Píseň zatím nemá text.'));
+      return;
+    }
+    textArea.replaceChildren(renderSections(m.sections));
+  }
+
+  // --- transposition ---
+  const applyTranspose = (n) => {
+    transpose = n;
+    setTranspose(id, n, undefined, def);
+    refreshText();
+  };
+  down.addEventListener('click', () => applyTranspose(stepTranspose(transpose, -1)));
+  up.addEventListener('click', () => applyTranspose(stepTranspose(transpose, 1)));
+  reset.addEventListener('click', () => {
+    resetTranspose(id);
+    transpose = def;
+    refreshText();
+  });
+
+  // --- chords + font size ---
+  chordsBtn.addEventListener('click', () => {
+    chordsVisible = !chordsVisible;
+    setChordsVisible(chordsVisible);
+    chordsBtn.setAttribute('aria-pressed', String(chordsVisible));
+    refreshText();
+  });
+  const syncFont = () => {
+    root.style.setProperty('--song-font-size', `${fontSize}px`);
+    smaller.setAttribute('aria-disabled', String(fontSize <= FONT_SIZE_MIN));
+    bigger.setAttribute('aria-disabled', String(fontSize >= FONT_SIZE_MAX));
+  };
+  const changeFont = (d) => {
+    const next = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, fontSize + d));
+    if (next === fontSize) return;
+    fontSize = next;
+    setFontSize(fontSize);
+    syncFont();
+  };
+  smaller.addEventListener('click', () => changeFont(-FONT_STEP));
+  bigger.addEventListener('click', () => changeFont(FONT_STEP));
+  syncFont();
+
+  // --- wake lock --- (state machine in wake-lock.js: one request in flight, no orphaned locks)
+  const syncWake = () => wakeBtn?.setAttribute('aria-pressed', String(wake?.wanted ?? false));
+  const wake = wakeBtn
+    ? createWakeLockController({
+      request: () => navigator.wakeLock.request('screen'),
+      isVisible: () => document.visibilityState === 'visible',
+      onChange: syncWake, // request failed (NotAllowedError, battery saver): toggle reset
+    })
+    : null;
+  wakeBtn?.addEventListener('click', () => {
+    wake.toggle();
+    syncWake();
+  });
+
+  // --- autoscroll ---
+  let speed = 0; // index into SPEEDS
+  let scrolling = false;
+  let raf = 0;
+  let lastTs = 0;
+  let carry = 0; // sub-pixel remainder, scrollBy rounds on some engines
+  const syncScroll = () => {
+    scrollBtn.setAttribute('aria-pressed', String(scrolling));
+    speedBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === speed)));
+  };
+  const atEnd = () => {
+    const se = document.scrollingElement ?? document.documentElement;
+    return se.scrollTop + window.innerHeight >= se.scrollHeight - 1;
+  };
+  function tick(ts) {
+    raf = 0;
+    if (!scrolling) return;
+    const dt = lastTs ? Math.min(ts - lastTs, 100) : 0; // clamp after a stall (tab switch, jank)
+    lastTs = ts;
+    carry += (SPEEDS[speed][1] * dt) / 1000;
+    const step = Math.trunc(carry);
+    if (step) {
+      carry -= step;
+      window.scrollBy(0, step);
+    }
+    if (atEnd()) {
+      stopScroll();
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function startScroll() {
+    if (scrolling) return;
+    if (atEnd()) return;
+    scrolling = true;
+    lastTs = 0;
+    carry = 0;
+    syncScroll();
+    raf = requestAnimationFrame(tick);
+  }
+  function stopScroll() {
+    scrolling = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    syncScroll();
+  }
+  scrollBtn.addEventListener('click', () => (scrolling ? stopScroll() : startScroll()));
+  speedBtns.forEach((b, i) => b.addEventListener('click', () => {
+    speed = i;
+    syncScroll();
+  }));
+  syncScroll();
+  // Any manual scroll input stops autoscroll (the user takes over).
+  // Touches on the toolbar itself are taps on its controls, not scrolling.
+  const userScroll = (e) => {
+    if (scrolling && !(e.target instanceof Node && toolbar.contains(e.target))) stopScroll();
+  };
+  listen(window, 'wheel', userScroll, { passive: true });
+  listen(window, 'touchstart', userScroll, { passive: true });
+  listen(window, 'keydown', (e) => {
+    // Space/Enter on a focused control activates it; only page-scrolling keys stop autoscroll.
+    if (SCROLL_KEYS.has(e.key) && !(e.key === ' ' && e.target instanceof HTMLButtonElement)) {
+      if (scrolling) stopScroll();
+    }
+  });
+
+  listen(document, 'visibilitychange', () => {
+    if (document.visibilityState === 'hidden') stopScroll();
+    else wake?.onVisible();
+  });
+
+  // --- vault ---
+  const unsubscribe = vault?.onChange?.(() => refreshText());
+  if (unsubscribe) cleanups.push(unsubscribe);
+
+  refreshText();
+
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    stopScroll();
+    wake?.destroy();
+    for (const c of cleanups.splice(0)) {
+      try { c(); } catch { /* ignore */ }
+    }
+  }
+
+  return { el: root, title: song.title ?? 'Píseň', update: () => refreshText(), destroy };
+}
