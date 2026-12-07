@@ -65,6 +65,13 @@ Service worker při instalaci stáhne celou aplikaci i `data.json` do cache, tak
 
 Stavový řádek dole na stránce ukazuje **verzi dat** (zkrácený `meta.hash` z `data.json`) a stav offline: „offline připraveno", jakmile je service worker aktivní, a „offline", když zařízení nemá síť. V prohlížeči bez service workeru se ukáže jen verze dat.
 
+## Písma a vzhled
+
+- Nadpisy jsou Fraunces, text a ovládání Space Grotesk. Soubory `woff2` (latin + latin-ext, licence OFL, z Google Fonts) jsou ve `public/fonts/` a deklarované v `public/css/fonts.css`. Nic se nenačítá z internetu, vše je v precache a funguje offline.
+- Barvy, velikosti písma, prostrkání a rámečky jsou tokeny v `public/css/tokens.css`. V `app.css` nejsou žádné barevné literály (hlídá `tests/design-css.test.js`) a kontrast hlídá `tests/contrast.test.js`.
+- Číslované štítky sekcí a rámečky s rohovými značkami dělá `public/app/ui/frame.js` (`sectionLabel`, `frame`).
+- Zrno na pozadí je `body::before`. Vypíná se při `prefers-reduced-motion`, `prefers-contrast: more` a `forced-colors`.
+
 ## Bezpečnostní limity šifrování
 
 - Gesto má malý prostor (mřížka bodů), takže ho při znalosti soli a šifrovaných dat jde **hrubou silou prolomit**. PBKDF2 to zdržuje, ale nezabrání. Šifrování chrání před náhodným čtením a automatickým stahováním textů, ne před cíleným útočníkem.
