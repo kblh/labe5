@@ -13,11 +13,21 @@
 // Nothing is snapped: a chord inserted between two letters is reported as an
 // informational 'mid-word' issue only.
 //
+// Plain chord lines (no brackets, "Am   F   C" above a text line) are first converted to
+// bracket form, keeping every token's start column (the "[" lands on the token's column).
+// Guard, so lyrics are never converted: the line must be non-blank, every whitespace token
+// must start with an uppercase letter and normalize to a valid chord, AND one of
+//   - >= 2 tokens,
+//   - 1 token with a clear suffix (any quality or a /bass: Ami, Am, 7, maj7, sus, dim, F/C ...),
+//   - 1 bare-root token (C, G, H ...) whose next line is a text line and whose previous line
+//     is blank, the start, or a verse/chorus marker.
+// "A potom sel dal" stays text (not every token is a chord); a lone "A" in running prose does too.
+//
 // Tabs expand to tab stops every 8 columns (a "[C]\t[G]" puts [G] at column 8).
 // On the two songs of the export that contain tabs this fits clearly better than
 // a fixed run of 8 spaces (80 vs 52 word-start hits of 110 chords).
 
-import { normalizeChord } from '../../public/app/chord/notation.js';
+import { normalizeChord, parseChord } from '../../public/app/chord/notation.js';
 import { parseSong, ChordProError } from '../../public/app/chord/chordpro.js';
 
 /** @typedef {{line: number, kind: 'tablature'|'unparsable'|'overhang'|'tab-char'|'mid-word', detail: string}} Issue */
@@ -80,9 +90,39 @@ function merge(chordLine, textLine, prefixLen, lineNo, issues) {
   return out + over.join(' ');
 }
 
+const plainChord = (t) => /^[A-H]/.test(t) && !t.includes('[') && normalizeChord(norm(t)) !== null && parseChord(norm(t)) !== null;
+const plainTokens = (l) => {
+  if (isBlank(l) || l.includes('[') || l.includes('{')) return null;
+  const toks = [...l.matchAll(/\S+/g)].map((m) => ({ col: m.index, tok: m[0] }));
+  return toks.every((t) => plainChord(t.tok)) ? toks : null;
+};
+
+function bracketizePlain(src) {
+  return src.map((l, i) => {
+    const toks = plainTokens(l);
+    if (!toks) return l;
+    if (toks.length === 1) {
+      const p = parseChord(norm(toks[0].tok));
+      const clear = p.quality !== '' || p.bass !== null;
+      if (!clear) {
+        const next = src[i + 1];
+        const prev = src[i - 1];
+        const nextText = next !== undefined && !isBlank(next) && !isChordLine(next) && !isMarkerOnly(next) && !plainTokens(next);
+        const prevOk = prev === undefined || isBlank(prev) || isMarkerOnly(prev);
+        if (!(nextText && prevOk)) return l;
+      }
+    }
+    let out = '';
+    for (const { col, tok } of toks) {
+      out += ' '.repeat(Math.max(out.length === 0 ? col : 1, col - out.length)) + `[${tok}]`;
+    }
+    return out;
+  });
+}
+
 function alignInternal(raw) {
   const issues = [];
-  const src = String(raw)
+  const src0 = String(raw)
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .map((l, i) => {
@@ -93,6 +133,7 @@ function alignInternal(raw) {
       return l.replaceAll('[:', '|:').replaceAll(':]', ':|').trimEnd();
     });
 
+  const src = bracketizePlain(src0);
   const out = []; // {text, line}
   let open = null; // 'verse' | 'chorus'
   const emit = (text, line) => out.push({ text, line });
