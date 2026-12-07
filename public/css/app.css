@@ -650,3 +650,6 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
     scroll-behavior: auto !important;
   }
 }
+
+:root[data-theme="light"] button:hover,
+:root[data-theme="light"] .song-tag:hover { filter: brightness(0.94); }
