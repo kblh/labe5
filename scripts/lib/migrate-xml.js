@@ -89,21 +89,27 @@ export function normalizeYoutube(url) {
 const sourceOf = (groupname) => groupname.trim().replace(/^\[+|\]+$/g, '').trim() || null;
 const cleanTitle = (t) => t.replace(/\s+/g, ' ').trim();
 
-// Chord tokens of the raw song text that importSong cannot turn into chords
-// (normalizeChord null, also after splitting "[C G]"); "[:" / ":]" are repeat signs, not chords.
-function nullChordTokens(songtext) {
-  const out = [];
+// Scan of the raw song text's own [..] tokens, normalized the way importSong does it:
+// `nulls` = tokens that cannot become chords (normalizeChord null, also after splitting
+// "[C G]"); `valid` = how many chords the source holds ("[C G]" counts 2).
+// "[:" / ":]" are repeat signs, not chords.
+function sourceChords(songtext) {
+  const nulls = [];
+  let valid = 0;
   const src = songtext.replaceAll('[:', '|:').replaceAll(':]', ':|');
+  const ok = (x) => normalizeChord(x.replace(/7maj$/, 'maj7')) !== null;
   for (const m of src.matchAll(/\[([^\]]*)\]/g)) {
     const t = m[1].trim();
     if (!t) continue;
-    const ok = (x) => normalizeChord(x.replace(/7maj$/, 'maj7')) !== null;
-    if (ok(t)) continue;
+    if (ok(t)) {
+      valid++;
+      continue;
+    }
     const parts = t.split(/[\s,]+/).filter(Boolean);
-    if (parts.length > 1 && parts.every(ok)) continue;
-    out.push(t);
+    if (parts.length > 1 && parts.every(ok)) valid += parts.length;
+    else nulls.push(t);
   }
-  return out;
+  return { nulls, valid };
 }
 
 // Issue details may quote the word around a mid-word chord: keep only the chord token.
@@ -134,6 +140,7 @@ export function planMigration(rawSongs, aliases) {
     issues: [],
     foldedTransposes: [],
     nullChords: [],
+    lostChords: [],
     duplicateSlugs: [],
   };
   const nullCount = new Map();
@@ -188,8 +195,10 @@ export function planMigration(rawSongs, aliases) {
     const bChords = [...new Set(chords.filter(usesB))];
     if (bChords.length && resolveAmbiguousB(chords) === 'ambiguous') report.ambiguousB.push({ slug, title, chords: bChords });
 
-    const nulls = nullChordTokens(raw.songtext);
+    const { nulls, valid } = sourceChords(raw.songtext);
     for (const t of nulls) nullCount.set(t, (nullCount.get(t) ?? 0) + 1);
+    // invariant: every valid chord of the source survives the import
+    if (chords.length < valid) report.lostChords.push({ slug, title, source: valid, imported: chords.length });
 
     if (issues.length) report.issues.push({ slug, title, issues: issues.map(safeIssue) });
 
@@ -229,6 +238,7 @@ export function planMigration(rawSongs, aliases) {
     songsWithYoutube: songs.filter((s) => s.fields.youtube).length,
     songsWithIssues: report.issues.length,
     ambiguousB: report.ambiguousB.length,
+    songsWithLostChords: report.lostChords.length,
   };
   return { songs, authors, report };
 }
@@ -253,7 +263,7 @@ export function renderReport(r) {
   L.push('| | |', '|---|---|');
   L.push(`| písně | ${c.songs} |`, `| autoři (soubory) | ${c.authors} |`, `| nenamapovaní autoři | ${c.unmappedAuthors} |`);
   L.push(`| písně bez autora | ${c.songsWithoutAuthor} |`, `| písně s transpozicí | ${c.songsWithTranspose} |`, `| písně s YouTube | ${c.songsWithYoutube} |`);
-  L.push(`| písně s problémy importu | ${c.songsWithIssues} |`, `| nejednoznačné B | ${c.ambiguousB} |`);
+  L.push(`| písně s problémy importu | ${c.songsWithIssues} |`, `| nejednoznačné B | ${c.ambiguousB} |`, `| písně se ztracenými akordy | ${c.songsWithLostChords} |`);
   if (r.seal) L.push(`| zapečetěno (zapsáno / beze změny) | ${r.seal.written} / ${r.seal.unchanged} |`);
   L.push('');
 
@@ -302,6 +312,9 @@ export function renderReport(r) {
 
   L.push('## Nerozpoznané akordy', '', 'Obsah hranatých závorek, který nejde převést na akord (ponechán jako text nebo tabulatura).', '');
   list(r.nullChords, (n) => `\`${n.token.replaceAll('`', "'")}\` ${n.count}×`);
+
+  L.push('## Ztracené akordy', '', 'Písně, kde import vrátil méně platných akordů, než má zdroj (zdroj → import).', '');
+  list(r.lostChords, (x) => `\`${x.slug}\` ${esc(x.title)}: ${x.source} → ${x.imported} (chybí ${x.source - x.imported})`);
 
   L.push('## Duplicitní slugy', '');
   list(r.duplicateSlugs, (d) => `${esc(d.title)} → \`${d.slug}\``);

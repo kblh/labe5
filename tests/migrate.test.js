@@ -236,6 +236,27 @@ test('migrate: duplicate titles get unique slugs and are reported', async () => 
   assert.ok(existsSync(join(s.dataDir, 'songs-src', 'ranni-konvice-jan-testovsky.md')));
 });
 
+test('migrate: fixture loses no chords', async () => {
+  const { report, md } = await run();
+  assert.deepEqual(report.lostChords, []);
+  assert.equal(report.counts.songsWithLostChords, 0);
+  assert.match(md, /## Ztracené akordy\n\n[^\n]*\n\n_žádné_/);
+});
+
+test('migrate: a song whose valid chords do not survive the import is listed under Ztracené akordy', async () => {
+  const s = setup();
+  // "[[C]" is not a chord and swallows the line: the safety net turns its brackets
+  // (and with them the valid [G] and [Ami]) into parentheses
+  const xml = readFileSync(FIXTURE, 'utf8').replace('Pomalu plyne potucek lesem.', 'Pomalu [[C] plyne [G]potucek [Ami]lesem.');
+  const xmlPath = join(s.root, 'lost.xml');
+  writeFileSync(xmlPath, xml);
+  const report = await migrate({ xmlPath, dataDir: s.dataDir, aliasesPath: s.aliasesPath, reportPath: s.reportPath, dryRun: true });
+  assert.deepEqual(report.lostChords, [{ slug: 'potucek-les', title: 'Potůček & les', source: 4, imported: 2 }]);
+  const md = readFileSync(s.reportPath, 'utf8');
+  assert.match(md, /## Ztracené akordy[\s\S]*`potucek-les` Potůček & les: 4 → 2 \(chybí 2\)/);
+  for (const w of LYRICS) assert.ok(!md.includes(w), `lyrics "${w}" in report`);
+});
+
 test('migrate refuses to overwrite existing data', async () => {
   const s = setup();
   mkdirSync(join(s.dataDir, 'songs-src'));

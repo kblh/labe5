@@ -118,7 +118,9 @@ function alignInternal(raw) {
     }
     if (isChordLine(l)) {
       const next = src[i + 1];
-      if (isTextLine(next)) {
+      // a line that already carries inline [chords] is never a merge target: merging by
+      // column would put tokens next to/inside its own tokens ("[[Emi]", "[EmiG]")
+      if (isTextLine(next) && !/\[[^\]]*\]/.test(next)) {
         const m = marker(next);
         if (m) start(m.type, lineNo);
         const prefixLen = m ? m.len : next.length - next.trimStart().length;

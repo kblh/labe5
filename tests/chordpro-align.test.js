@@ -32,6 +32,12 @@ test('inline: chord column = index of "[" measured before the prefix is removed'
   assert.equal(text, '{sov}\n[C]Kap[F]sy mám\n{eov}');
 });
 
+test('chord-only line above a line that already has inline chords is not merged into it', () => {
+  const out = importSong('[G][Emi]\nPo [G]cestě jde [Emi]pes a kočka\n[C] [D]\nDruhý [C]řádek bez [D]chyby');
+  assert.equal(out.text, '[G] [Emi]\nPo [G]cestě jde [Emi]pes a kočka\n[C] [D]\nDruhý [C]řádek bez [D]chyby');
+  assert.deepEqual(out.issues, []);
+});
+
 test('issues: overhang', () => {
   const { issues } = importSong(read('05-overhang.in.txt'));
   assert.deepEqual(kinds(issues), ['1:overhang', '1:overhang']);
