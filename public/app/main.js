@@ -12,6 +12,8 @@ import { renderTag } from './views/tag.js';
 import { createVault } from './unlock.js';
 import { createKeyStore } from './key-store.js';
 import { createUnlockDialog } from './unlock-dialog.js';
+import { registerSw } from './sw-register.js';
+import { showToast } from './ui/toast.js';
 
 const THEME_KEY = 'labe5.theme';
 const THEME_COLORS = { dark: '#000000', light: '#faf7f2' };
@@ -239,6 +241,18 @@ async function start() {
   render();
 }
 
+// --- offline / updates ---
+// A new version only announces itself; the reload happens when the user taps the toast (never mid-song).
+function initServiceWorker() {
+  const region = document.getElementById('toast-region');
+  registerSw({
+    onUpdate(apply) {
+      if (region) showToast(region, { action: 'Nová verze, obnovit', onAction: apply });
+    },
+  });
+}
+
 initThemeToggle();
 window.addEventListener('hashchange', render);
 start();
+initServiceWorker();

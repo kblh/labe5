@@ -468,6 +468,29 @@ h1 { font-size: var(--font-size-xl); line-height: 1.25; margin-block: var(--spac
 .song-error { color: var(--danger); font-size: var(--font-size-m); }
 .song-empty { font-size: var(--font-size-m); }
 
+/* Toast (update notice). The region is always present (live region); only the toast inside is visible. */
+.toast-region {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--space-4);
+  pointer-events: none;
+  z-index: 20;
+}
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  pointer-events: auto;
+}
+.toast-action { color: var(--accent); border-color: var(--accent); }
+
 @media (min-width: 40rem) {
   .app-header { padding-inline: var(--space-5); }
   main { padding: var(--space-5); }

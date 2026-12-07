@@ -17,6 +17,9 @@
       if (m) m.content = t === 'light' ? '#faf7f2' : '#000000';
     })();
   </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
@@ -36,6 +39,7 @@
     </div>
   </header>
   <main id="app" tabindex="-1"><p class="muted">Načítám…</p></main>
+  <div id="toast-region" class="toast-region" role="status"></div>
   <script type="module" src="app/main.js"></script>
 </body>
 </html>
