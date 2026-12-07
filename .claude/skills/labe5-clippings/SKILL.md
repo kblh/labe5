@@ -27,6 +27,7 @@ Zpracuje složku `labe5-data/Clippings/` (stránky s písničkami uložené Web 
 
 ## Doporučená šablona Web Clipperu
 
+- **Složka:** clipper ukládá do složky `Clippings` uvnitř Obsidian vaultu. Ta musí být `labe5-data/Clippings/` – buď je vaultem přímo `labe5-data/`, nebo je `Clippings` ve vaultu symlink na `labe5-data/Clippings/` (`ln -s /cesta/k/labe5/labe5-data/Clippings <vault>/Clippings`). Jinak clipy skončí jinde a tento skill je nenajde.
 - Název šablony: `labe5 písnička`; chování: uložit do složky `Clippings` ve vaultu.
 - Vlastnosti (frontmatter):
   - `title` = `{{title}}`

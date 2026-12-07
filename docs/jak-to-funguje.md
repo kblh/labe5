@@ -22,31 +22,35 @@ Text písně je ChordPro (akordy v hranatých závorkách, `[Am]slovo`). Zápis 
 
 ## Gesto a klíč (`LABE5_KEY`)
 
-Klíč se odvozuje z **gesta** (tahy po mřížce bodů, kanonický zápis např. `0-1-2-5-8`, minimálně 4 body). PBKDF2-SHA256 (300 000 iterací) s pevnou solí z `_meta/salt` dá klíč pro AES-256-GCM.
+Klíč se odvozuje z **gesta** (tahy po mřížce bodů, minimálně 4 body; kanonický zápis např. `0-1-2-5-8` – **jen příklad, nepoužívej ho jako skutečný klíč**). PBKDF2-SHA256 (300 000 iterací) s pevnou solí z `_meta/salt` dá klíč pro AES-256-GCM.
 
-- **Na počítači:** gesto je v lokálním `.env` jako `LABE5_KEY=0-1-2-5-8` (soubor je v `.gitignore`, vzor je `.env.example`). Čtou ho `seal`, `unseal`, `migrate` a skilly. Gesto nikdy nevypisuj ani necommituj.
+- **Na počítači:** gesto je v lokálním `.env` jako `LABE5_KEY=…` (ve stejném zápisu jako výše, příklad `0-1-2-5-8` jen ilustruje formát; soubor je v `.gitignore`, vzor je `.env.example`). Čtou ho `seal`, `unseal`, `migrate` a skilly. Gesto nikdy nevypisuj ani necommituj.
 - **V aplikaci:** při prvním otevření textu (nebo přes lištu „Odemknout fulltext a písně") se ukáže mřížka a nakreslí se gesto. Odvozený klíč se uloží jako **neextrahovatelný `CryptoKey` do IndexedDB**, takže příští spuštění odemkne tiše, bez gesta (důležité na pódiu). Čitelný text se **nikdy nepersistuje**, žije jen v paměti stránky.
-- **Zamknout** smaže uložený klíč a texty z paměti. Špatné gesto se jen odmítne. Při nové verzi dat s jiným gestem nebo solí dešifrování selže a aplikace se zase zeptá.
+- **Zamknout** smaže uložený klíč a texty z paměti. Špatné gesto se jen odmítne. Gesto se ověřuje proti prvním 3 šifrovaným písním: stačí, když se dešifruje kterákoli z nich (jedna poškozená píseň tak nikoho nezamkne). Při nové verzi dat s jiným gestem nebo solí selžou všechny tři, uložený klíč se smaže a aplikace se zase zeptá. Data bez šifrovaných písní uložený klíč nemažou.
 
 ## seal / unseal
 
 - `npm run seal` vezme `songs-src/*.md` a vyrobí `songs/*.md` se šifrovaným textem. Přepisuje jen změněné písně (diffy v gitu zůstávají malé).
 - `npm run unseal` obnoví `songs-src/` z `songs/`.
+- **Kontrola klíče:** `seal`, `unseal` i `add-song` před jakýmkoli zápisem dešifrují jednu existující píseň ze `songs/`. Nesedí-li gesto, skončí chybou „Špatné gesto / klíč neodpovídá existujícím písním" a nic nezapíšou (adresář tak nikdy nemá písně šifrované dvěma klíči). Kontrola se přeskočí jen tehdy, když ještě není zašifrovaná žádná píseň.
+- **Sůl:** jakmile existují šifrované písně, sůl se jen čte a musí být platná (chybějící, prázdná nebo poškozená = chyba). Novou sůl vytvoří jen úplně první `seal` (nebo migrace) do prázdného `songs/`.
 
 ## Build
 
-`npm run build` zvaliduje data (odkazy na autory/štítky/písně, `transpose` −11..11, `capo` 0..12, text musí být šifrovaný blob) a vygeneruje `public/data.json`, `public/precache.json` a `public/sw.js`. `data.json` neobsahuje žádný čitelný text.
+`npm run build` zvaliduje data (odkazy na autory/štítky/písně, `key` musí být akord, `transpose` −11..11, `capo` 0..12, text musí být šifrovaný blob) a vygeneruje `public/data.json`, `public/precache.json` a `public/sw.js`. `data.json` neobsahuje žádný čitelný text.
 
 `sw.js` a `precache.json` jsou **generované a v `.gitignore`**. Proto:
 
 - **`npm run build` musí být poslední krok před nasazením**, po jakékoli změně v `public/` nebo v datech.
 - `npm run check` ověří, že `sw.js` a `precache.json` odpovídají aktuálnímu obsahu `public/` (nejsou zastaralé). Selže-li, spusť znovu `npm run build`.
+- `public/data.json` (jen šifrované texty) se commitovat může i nemusí – je to rozhodnutí podle způsobu nasazení, `.gitignore` ho záměrně neřeší.
+- **GitHub Pages „Deploy from a branch"** nasadí jen commitnuté soubory, tedy bez `sw.js` a `precache.json`. Je proto potřeba build v CI (`npm ci && npm run build && npm run check`, nasadit `public/`), nebo generované soubory před nasazením commitnout. CI workflow v repu zatím není.
 
 ## Přidání písní
 
-- **Jednorázová migrace z XML** (`npm run migrate -- <export.xml> [--data <dir>] [--report <file>] [--dry-run]`; `--dry-run` nic nezapisuje, nepotřebuje gesto a report vypíše na stdout, jinak ho zapíše do `--report`) proběhla jednou a nepočítá se s jejím opakováním; odmítne běžet nad už existujícími daty. Zdrojový export je lokální (`instructions/export-playlist.xml`, v `.gitignore`).
+- **Jednorázová migrace z XML** (`npm run migrate -- <export.xml> [--data <dir>] [--report <file>] [--dry-run]`; `--dry-run` nic nezapisuje, nepotřebuje gesto a report vypíše na stdout, jinak ho zapíše do `--report`) je jednorázový krok, který spouští vlastník dat nad prázdnými daty (v tomto repu zatím neproběhl); odmítne běžet nad už existujícími daty. Report migrace nikdy necituje text písní: obsah hranatých závorek ukáže jen jako krátký token (bez mezer, max. 12 znaků), jinak jen „(text, N znaků)". Zdrojový export je lokální (`instructions/export-playlist.xml`, v `.gitignore`).
 - **Jedna píseň:** skill `labe5-add` (z vloženého textu, URL nebo fotky) volá `scripts/add-song.js`, který text převede do ChordPro a zašifruje.
-- **Obsidian Web Clipper:** stránky s písněmi se uloží clipperem do `labe5-data/Clippings/` (gitignore). Skill `labe5-clippings` každý clip projde, vyřízne písničku a zařadí ji přes `add-song.js`.
+- **Obsidian Web Clipper:** stránky s písněmi se uloží clipperem do `labe5-data/Clippings/` (gitignore). Clipper ukládá do složky `Clippings` ve vaultu, proto ta musí být právě `labe5-data/Clippings/` – buď je vaultem přímo `labe5-data/`, nebo je `Clippings` ve vaultu symlink na `labe5-data/Clippings/` (viz README). Skill `labe5-clippings` každý clip projde, vyřízne písničku a zařadí ji přes `add-song.js`.
 - Soubory písní se ručně nepíšou.
 
 ## Lokální běh a fixture
@@ -58,6 +62,8 @@ Klíč se odvozuje z **gesta** (tahy po mřížce bodů, kanonický zápis např
 ## Aktualizace a offline
 
 Service worker při instalaci stáhne celou aplikaci i `data.json` do cache, takže seznam i detail písně fungují bez sítě. Nová verze se jen ohlásí toastem „Nová verze, obnovit"; k přenačtení dojde až po klepnutí, takže se nikdy nepřeruší hraní. Nainstalovaná aplikace hledá novou verzi vždy, když se zase zobrazí.
+
+Stavový řádek dole na stránce ukazuje **verzi dat** (zkrácený `meta.hash` z `data.json`) a stav offline: „offline připraveno", jakmile je service worker aktivní, a „offline", když zařízení nemá síť. V prohlížeči bez service workeru se ukáže jen verze dat.
 
 ## Bezpečnostní limity šifrování
 
