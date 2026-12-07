@@ -1,0 +1,39 @@
+// Node-only key material helpers. Never log or print the gesture.
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { gestureKey, toB64, fromB64 } from '../../public/app/crypto.js';
+
+export function loadSalt(dataDir) {
+  const file = join(dataDir, '_meta', 'salt');
+  if (existsSync(file)) return fromB64(readFileSync(file, 'utf8').trim());
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  mkdirSync(join(dataDir, '_meta'), { recursive: true });
+  writeFileSync(file, toB64(salt) + '\n');
+  return salt;
+}
+
+function readEnvFile(envFile) {
+  if (!existsSync(envFile)) return {};
+  const out = {};
+  for (const raw of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let v = m[2].trim();
+    const q = v.match(/^(["'])(.*?)\1/);
+    v = q ? q[2] : v.replace(/\s+#.*$/, '').trim();
+    out[m[1]] = v;
+  }
+  return out;
+}
+
+export function gestureFromEnv(env = process.env, envFile = '.env') {
+  const value = env.LABE5_KEY || readEnvFile(envFile).LABE5_KEY;
+  if (!value) throw new Error('LABE5_KEY missing – see .env.example');
+  try {
+    return gestureKey(value.split('-').map((x) => (/^\d$/.test(x) ? Number(x) : NaN)));
+  } catch {
+    throw new Error('LABE5_KEY invalid – expected e.g. 0-1-2-5-8 (at least 4 unique points 0–8)');
+  }
+}
