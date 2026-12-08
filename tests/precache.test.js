@@ -91,7 +91,7 @@ test('renderSw rejects a version that is not a plain token', () => {
 });
 
 // Runs the generated SW in a sandbox with fake self/caches/fetch so its behaviour is testable in Node.
-function loadSw(pre = PRE, { network = async (req) => ({ from: 'network', url: req.url ?? req }) } = {}) {
+function loadSw(pre = PRE, { network = async (req) => ({ ok: true, from: 'network', url: req.url ?? req }) } = {}) {
   const listeners = {};
   const store = new Map(); // cacheName -> Map(url -> response)
   const log = { skipWaiting: 0, claim: 0, added: [], fetched: [] };
@@ -116,6 +116,7 @@ function loadSw(pre = PRE, { network = async (req) => ({ from: 'network', url: r
             m.set(urlOf(r), { from: name, url: urlOf(r) });
           }
         },
+        async put(r) { m.set(urlOf(r), { from: name, url: urlOf(r) }); },
         async match(r) { return m.get(urlOf(r)); },
       };
     },
@@ -144,11 +145,15 @@ function loadSw(pre = PRE, { network = async (req) => ({ from: 'network', url: r
   return { listeners, store, log, dispatch, request, BASE };
 }
 
-test('install precaches every file bypassing the HTTP cache and does not skipWaiting', async () => {
+test('install precaches every file with a cache-busting fetch, stored under the clean URL, no skipWaiting', async () => {
   const sw = loadSw();
   await sw.dispatch('install');
-  assert.deepEqual(sw.log.added.map((a) => a.url), PRE.files.map((f) => sw.BASE + f));
-  assert.ok(sw.log.added.every((a) => a.cache === 'reload'));
+  const cached = [...sw.store.get('labe5-abc123def456').keys()].sort();
+  assert.deepEqual(cached, PRE.files.map((f) => sw.BASE + f).sort());
+  assert.deepEqual(
+    [...sw.log.fetched].sort(),
+    PRE.files.map((f) => `${sw.BASE}${f}?v=labe5-abc123def456`).sort(),
+  );
   assert.ok(sw.store.has('labe5-abc123def456'));
   assert.equal(sw.log.skipWaiting, 0);
 });
@@ -175,14 +180,17 @@ test('SKIP_WAITING message activates the waiting worker; other messages do not',
 test('fetch: cache-first for precached files, no network hit', async () => {
   const sw = loadSw();
   await sw.dispatch('install');
+  sw.log.fetched.length = 0; // install fetched; from here on there must be no network hit
   const { result } = await sw.dispatch('fetch', { request: sw.request('data.json') });
   assert.equal(result.from, 'labe5-abc123def456');
   assert.deepEqual(sw.log.fetched, []);
 });
 
 test('fetch: navigation falls back to cached index.html (any hash/query)', async () => {
-  const sw = loadSw(PRE, { network: async () => { throw new Error('offline'); } });
+  const net = { up: true };
+  const sw = loadSw(PRE, { network: async (r) => { if (!net.up) throw new Error('offline'); return { ok: true, url: r.url }; } });
   await sw.dispatch('install');
+  net.up = false;
   const { result } = await sw.dispatch('fetch', { request: sw.request('?fixture=1', { mode: 'navigate' }) });
   assert.equal(result.url, sw.BASE + 'index.html');
 });
@@ -199,8 +207,10 @@ test('fetch: uncached same-origin GET goes to the network; non-GET and cross-ori
 });
 
 test('fetch: evicted current cache -> navigation still served from any cache holding index.html', async () => {
-  const sw = loadSw(PRE, { network: async () => { throw new Error('offline'); } });
+  const net = { up: true };
+  const sw = loadSw(PRE, { network: async (r) => { if (!net.up) throw new Error('offline'); return { ok: true, url: r.url }; } });
   await sw.dispatch('install');
+  net.up = false;
   const cur = sw.store.get('labe5-abc123def456');
   sw.store.delete('labe5-abc123def456');
   sw.store.set('labe5-old', new Map([[sw.BASE + 'index.html', { from: 'labe5-old', url: sw.BASE + 'index.html' }]]));

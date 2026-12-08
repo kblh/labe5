@@ -1,5 +1,3 @@
-import { sectionLabel } from '../ui/frame.js';
-
 // View contract: (container: HTMLElement, ctx: {store, route}) => string | void  (returns document title part)
 export function renderNotFound(container) {
   container.replaceChildren();
@@ -12,6 +10,6 @@ export function renderNotFound(container) {
   a.href = '#/';
   a.textContent = 'Zpět na seznam písní';
   p.append(a);
-  container.append(sectionLabel(null, 'Chyba 404'), h, p);
+  container.append(h, p);
   return 'Nenalezeno';
 }

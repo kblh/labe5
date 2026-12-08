@@ -11,7 +11,6 @@ import { buildHash } from '../router.js';
 import { plural } from '../text.js';
 import { availableLetters } from '../filters.js';
 import { createLetterBar } from '../ui/letter-bar.js';
-import { sectionLabel } from '../ui/frame.js';
 import { renderSongList } from '../ui/song-list.js';
 import { createDebouncer, shouldApplyDraft } from '../debounce.js';
 import { homeModel } from './home-model.js';
@@ -36,7 +35,7 @@ export function renderHome({ store, query, texts, navigate }) {
   let state = { query: query ?? {}, texts: texts ?? null };
 
   const root = el('div', 'home');
-  root.append(el('h1', 'visually-hidden', 'Písně'), sectionLabel(1, 'Písně'));
+  root.append(el('h1', 'visually-hidden', 'Písně'));
 
   const controls = el('div', 'home-controls');
   controls.setAttribute('role', 'search');

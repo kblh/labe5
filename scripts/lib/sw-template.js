@@ -15,7 +15,14 @@ const INDEX = new URL('index.html', self.location.href).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))),
+    // Safari can ignore cache:'reload' and precache a stale file from its HTTP cache (GitHub Pages sends
+    // max-age=600), mixing old CSS with new HTML. A version query makes every fetch a fresh URL; the
+    // response is stored under the clean URL the page requests.
+    caches.open(CACHE).then((cache) => Promise.all(FILES.map(async (f) => {
+      const res = await fetch(new Request(f + '?v=' + CACHE, { cache: 'reload' }));
+      if (!res.ok) throw new Error('precache ' + f + ': ' + res.status);
+      await cache.put(new Request(f), res);
+    }))),
   );
 });
 

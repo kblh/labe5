@@ -4,7 +4,6 @@ import { buildHash } from '../router.js';
 import { plural } from '../text.js';
 import { renderSongList } from '../ui/song-list.js';
 import { renderNotFound } from './not-found.js';
-import { sectionLabel } from '../ui/frame.js';
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -23,7 +22,7 @@ export function notFoundEl() {
 export function indexView({ title, route, items, empty, index = null }) {
   const root = el('div', 'list-view');
   root.dataset.title = title;
-  root.append(sectionLabel(index, title), el('h1', null, title));
+  root.append(el('h1', null, title));
   if (!items.length) {
     root.append(el('p', 'muted', empty));
     return root;
@@ -50,7 +49,7 @@ export function detailView({ title, back, songs, store, empty, index = null }) {
   const a = el('a', null, back.label);
   a.href = back.href;
   nav.append(a);
-  root.append(sectionLabel(index, back.label.replace(/^‹\s*/, '')), nav, el('h1', null, title));
+  root.append(nav, el('h1', null, title));
   const n = songs.length;
   root.append(el('p', 'muted list-count', `${n} ${plural(n, 'píseň', 'písně', 'písní')}`));
   if (!n) root.append(el('p', 'muted', empty));

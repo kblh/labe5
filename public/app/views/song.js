@@ -93,10 +93,8 @@ export function renderSong({ store, vault, requestUnlock, id }) {
 
   // --- header ---
   const header = el('header', 'song-header');
-  const back = el('a', 'song-back', '← Písně');
-  back.href = '#/';
   const h1 = el('h1', 'song-title', song.title ?? '');
-  header.append(back, h1);
+  header.append(h1);
 
   const authors = store.authorsOf(song);
   if (authors.length) {
