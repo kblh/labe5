@@ -15,11 +15,11 @@
   --radius-s: 2px;
   --radius-m: 2px;
   /* typewriter keys: flat dark face in a copper ring (light theme overrides the face and text) */
-  --key-face: #1c1814;
-  --key-ring: #b87a38;
-  --key-text: #f4eee4;
-  --key-text-muted: #b9ae9f;
-  --key-divider: #b87a38;
+  --key-face: #1c201e;
+  --key-ring: #e66b6b;
+  --key-text: #f9f7ed;
+  --key-text-muted: #c4c7bd;
+  --key-divider: #e66b6b;
   --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -42,30 +42,32 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #000000;
-  --surface-raised: #141311;
-  --text: #cdc4ba;
-  --text-muted: #b0a9a0;
-  --accent: #e0a458;
-  --chord: #e8b35f;
-  --border: #3a3631;
+  --surface: #242927;
+  --surface-raised: #1c201e;
+  --text: #f9f7ed;
+  --text-muted: #c4c7bd;
+  --accent: #e66b6b;
+  --chord: #e66b6b;
+  --border: #454c48;
   --focus: #7cc4ff;
   --danger: #ff8a80;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --surface: #faf7f2;
-  --surface-raised: #ffffff;
-  --text: #1f1b16;
-  --text-muted: #5c554c;
-  --accent: #c4440f;
-  --chord: #c4440f;
-  --border: #d4ccc0;
+  --surface: #f9f7ed;
+  --surface-raised: #fdfcf7;
+  --text: #3e4742;
+  --text-muted: #59625d;
+  --accent: #da2127;
+  --chord: #da2127;
+  --border: #d3d0c0;
   --focus: #0b57d0;
   --danger: #b3261e;
-  /* light keys: cream face in the same copper ring */
-  --key-face: #f1e8d8;
-  --key-text: #2a1d12;
-  --key-text-muted: #6b5e50;
+  /* light keys: paper face in the accent ring */
+  --key-face: #efecdc;
+  --key-ring: #da2127;
+  --key-divider: #da2127;
+  --key-text: #3e4742;
+  --key-text-muted: #59625d;
 }
