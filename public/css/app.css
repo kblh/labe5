@@ -101,6 +101,7 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
   border-radius: 0;
 }
 .menu-btn:hover { color: var(--accent); }
+.app-header-tools, .header-tools { display: inline-flex; align-items: center; }
 /* Hamburger menu: native popover (light dismiss, Esc), anchored under the header's right edge. */
 .app-menu {
   inset: auto;
@@ -111,7 +112,7 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
   padding: var(--space-3);
   color: var(--text);
   background: var(--surface-raised);
-  border: 1px solid var(--key-ring);
+  border: 1px solid var(--border);
   border-radius: var(--radius-m);
 }
 .app-menu:popover-open { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -139,22 +140,23 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
     linear-gradient(var(--mark), var(--mark)) bottom right / 1px var(--frame-mark) no-repeat;
 }
 
-/* Typewriter keys: buttons, tags, search field and mode switch. */
+/* Interactive controls: buttons, tags, search field and mode switch. */
 button, .btn, .song-tag {
   font: inherit;
   font-weight: 400;
   min-block-size: var(--tap-target);
   min-inline-size: var(--tap-target);
   padding-inline: var(--space-4);
-  background: var(--key-face);
-  color: var(--key-text);
-  border: 1px solid var(--key-ring);
-  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0;
   font-size: var(--font-size-label);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   cursor: pointer;
 }
+button, .btn, .song-tag, input, select, textarea, .home-search, .mode-switch { font-family: var(--font-sans); }
 button:hover, .song-tag:hover { border-color: var(--accent); }
 button:disabled { opacity: 0.6; cursor: not-allowed; }
 button[hidden] { display: none; }
@@ -223,6 +225,10 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   white-space: nowrap;
 }
 
+.home-search-row { display: flex; align-items: stretch; gap: var(--space-2); }
+.home-search-row .home-search { flex: 1; min-inline-size: 0; }
+.home-search-row .mode-switch { flex: none; }
+
 .home-search {
   display: block;
   inline-size: 100%;
@@ -231,18 +237,19 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   font: inherit;
   font-weight: 400;
   font-size: var(--font-size-l);
-  color: var(--key-text);
-  background: var(--key-face);
-  border: 1px solid var(--key-ring);
-  border-radius: 999px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 0;
 }
 .home-search:focus-visible { outline-offset: 3px; }
-.home-search::placeholder { color: var(--key-text-muted); opacity: 1; }
+.home-search::placeholder { color: var(--text-muted); opacity: 1; }
 
 .letter-bar {
+  --tap-target: 50px;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-block: var(--space-3);
 }
 .letter-btn {
@@ -259,16 +266,16 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   opacity: 0.4;
   cursor: default;
 }
-.letter-btn[aria-disabled="true"]:hover { border-color: var(--key-ring); }
+.letter-btn[aria-disabled="true"]:hover { border-color: var(--border); }
 
 .mode-switch {
   display: inline-flex;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--key-ring);
-  border-radius: 999px;
-  background: var(--key-face);
-  color: var(--key-text);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
   overflow: clip;
 }
 .mode-option {
@@ -276,11 +283,13 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: var(--tap-target);
-  padding-inline: var(--space-4);
+  /* square: same side as the search field height */
+  inline-size: 56px;
+  min-block-size: 56px;
+  padding: 0;
   cursor: pointer;
 }
-.mode-option + .mode-option { border-inline-start: 1px solid var(--key-divider); }
+.mode-option + .mode-option { border-inline-start: 1px solid var(--border); }
 .mode-option input {
   position: absolute;
   inset: 0;
@@ -517,7 +526,7 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   padding: var(--space-4);
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--key-ring);
+  border: 1px solid var(--border);
   border-radius: var(--radius-m);
 }
 .tools-dialog::backdrop { background: color-mix(in srgb, var(--surface) 80%, transparent); }
@@ -531,9 +540,6 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   text-transform: uppercase;
 }
 .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.tool-subgroup { gap: 0; }
-.tool-subgroup .tool-row { gap: 0; }
-.tool-subgroup .tool-btn { min-inline-size: var(--tap-target); padding-inline: var(--space-2); }
 .tool-symbol { font-size: var(--font-size-m); text-transform: none; letter-spacing: 0; }
 .tool-btn[aria-pressed="true"] {
   background: var(--accent);

@@ -17,6 +17,31 @@ import { homeModel } from './home-model.js';
 
 const DEBOUNCE_MS = 150;
 const MODE_LABELS = [['title', 'Název'], ['author', 'Autor'], ['playlist', 'Playlist']];
+// Stroke icons (24x24 viewBox) for the grouping modes; the accessible name is the label.
+const MODE_ICONS = {
+  title: ['M5 6h14M12 6v13'],
+  author: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M4 20c0-4 4-6 8-6s8 2 8 6'],
+  playlist: ['M3 6h13M3 11h13M3 16h7', 'M15 14v6l5-3z'],
+};
+function modeIcon(value) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const d of MODE_ICONS[value]) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.append(path);
+  }
+  return svg;
+}
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -86,7 +111,9 @@ export function renderHome({ store, query, texts, navigate }) {
       go({ ...draft(), g: value === 'title' ? '' : value });
     });
     radios.set(value, r);
-    l.append(r, el('span', null, label));
+    r.setAttribute('aria-label', label);
+    l.title = label;
+    l.append(r, modeIcon(value));
     modeSet.append(l);
   }
 
@@ -95,7 +122,9 @@ export function renderHome({ store, query, texts, navigate }) {
   status.setAttribute('aria-live', 'polite');
   const results = el('div', 'home-results');
 
-  controls.append(input, letterBar.el, modeSet);
+  const searchRow = el('div', 'home-search-row');
+  searchRow.append(input, modeSet);
+  controls.append(searchRow, letterBar.el);
   root.append(controls, status, results);
 
   function update(nextQuery, nextTexts) {

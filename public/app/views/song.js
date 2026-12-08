@@ -166,13 +166,29 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     wakeBtn = button(CONTROLS.wake, { pressed: false, className: 'tool-text' });
     reading.push(wakeBtn);
   }
-  const scrollBtn = button(CONTROLS.scroll, { pressed: false, className: 'tool-text' });
-  reading.push(scrollBtn);
+  // play/stop lives in the app header, left of the hamburger (bare icon, same look)
+  const ICONS = {
+    play: 'M7 4.5v15l12-7.5z',
+    stop: 'M6 6h12v12H6z',
+  };
+  const scrollBtn = el('button', 'menu-btn scroll-btn');
+  scrollBtn.type = 'button';
+  const scrollSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  scrollSvg.setAttribute('viewBox', '0 0 24 24');
+  scrollSvg.setAttribute('width', '20');
+  scrollSvg.setAttribute('height', '20');
+  scrollSvg.setAttribute('aria-hidden', 'true');
+  scrollSvg.setAttribute('focusable', 'false');
+  const scrollPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  scrollPath.setAttribute('fill', 'currentColor');
+  scrollSvg.append(scrollPath);
+  scrollBtn.append(scrollSvg);
+  const slot = typeof document !== 'undefined' ? document.getElementById('header-tools') : null;
+  slot?.replaceChildren(scrollBtn);
   const speedBtns = SPEEDS.map(([spec]) => button(spec, { pressed: false }));
   const speedGroup = group('Rychlost posouvání', ...speedBtns);
-  speedGroup.classList.add('tool-subgroup');
-  reading.push(speedGroup);
-  panel.append(group('Čtení', ...reading));
+  if (reading.length) panel.append(group('Displej', ...reading));
+  panel.append(speedGroup);
 
   // YouTube (online only)
   const ytUrl = safeHttpUrl(song.youtube);
@@ -321,7 +337,8 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   let lastTs = 0;
   let carry = 0; // sub-pixel remainder, scrollBy rounds on some engines
   const syncScroll = () => {
-    scrollBtn.setAttribute('aria-pressed', String(scrolling));
+    scrollPath.setAttribute('d', scrolling ? ICONS.stop : ICONS.play);
+    scrollBtn.setAttribute('aria-label', scrolling ? 'Zastavit posouvání' : 'Spustit posouvání');
     speedBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === speed)));
   };
   const atEnd = () => {
@@ -369,7 +386,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   // Any manual scroll input stops autoscroll (the user takes over).
   // Touches on the toolbar itself are taps on its controls, not scrolling.
   const userScroll = (e) => {
-    if (scrolling && !(e.target instanceof Node && toolbar.contains(e.target))) stopScroll();
+    if (scrolling && !(e.target instanceof Node && (toolbar.contains(e.target) || scrollBtn.contains(e.target)))) stopScroll();
   };
   listen(window, 'wheel', userScroll, { passive: true });
   listen(window, 'touchstart', userScroll, { passive: true });
@@ -395,6 +412,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     if (destroyed) return;
     destroyed = true;
     stopScroll();
+    scrollBtn.remove();
     wake?.destroy();
     for (const c of cleanups.splice(0)) {
       try { c(); } catch { /* ignore */ }

@@ -14,12 +14,6 @@
   --space-6: 2rem;
   --radius-s: 2px;
   --radius-m: 2px;
-  /* typewriter keys: flat dark face in a copper ring (light theme overrides the face and text) */
-  --key-face: #1c201e;
-  --key-ring: #e66b6b;
-  --key-text: #f9f7ed;
-  --key-text-muted: #c4c7bd;
-  --key-divider: #e66b6b;
   --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -49,7 +43,7 @@
   --accent: #e66b6b;
   --chord: #e66b6b;
   --border: #454c48;
-  --focus: #7cc4ff;
+  --focus: #e66b6b;
   --danger: #ff8a80;
 }
 
@@ -62,12 +56,6 @@
   --accent: #da2127;
   --chord: #da2127;
   --border: #d3d0c0;
-  --focus: #0b57d0;
+  --focus: #da2127;
   --danger: #b3261e;
-  /* light keys: paper face in the accent ring */
-  --key-face: #efecdc;
-  --key-ring: #da2127;
-  --key-divider: #da2127;
-  --key-text: #3e4742;
-  --key-text-muted: #59625d;
 }
