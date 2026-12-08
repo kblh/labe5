@@ -103,8 +103,8 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
 }
 .menu-btn:hover { color: var(--accent); }
 .app-header-tools, .header-tools { display: inline-flex; align-items: center; }
-/* Song play/stop stays fixed in the top-right corner (left of the hamburger) while the page scrolls. */
-.scroll-btn {
+/* Song play/stop sits in the header; after the first press it is pinned (fixed) in the top-right corner, left of the hamburger. */
+.scroll-btn.is-pinned {
   --edge: max(var(--space-4), calc((100vw - 60rem) / 2 + var(--space-4)));
   position: fixed;
   inset-block-start: max(var(--space-2), env(safe-area-inset-top));
@@ -113,7 +113,7 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
   background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
 @media (min-width: 40rem) {
-  .scroll-btn { --edge: max(var(--space-5), calc((100vw - 60rem) / 2 + var(--space-5))); }
+  .scroll-btn.is-pinned { --edge: max(var(--space-5), calc((100vw - 60rem) / 2 + var(--space-5))); }
 }
 /* Hamburger menu: native popover (light dismiss, Esc), anchored under the header's right edge. */
 .app-menu {

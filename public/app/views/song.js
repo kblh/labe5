@@ -387,7 +387,11 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     raf = 0;
     syncScroll();
   }
-  scrollBtn.addEventListener('click', () => (scrolling ? stopScroll() : startScroll()));
+  scrollBtn.addEventListener('click', () => {
+    scrollBtn.classList.add('is-pinned');
+    if (scrolling) stopScroll();
+    else startScroll();
+  });
   speedBtns.forEach((b, i) => b.addEventListener('click', () => {
     speed = i;
     syncScroll();
