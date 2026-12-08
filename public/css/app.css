@@ -110,7 +110,7 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
   inset-block-start: max(var(--space-2), env(safe-area-inset-top));
   inset-inline-end: calc(var(--edge) + var(--tap-target));
   z-index: 6;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
 @media (min-width: 40rem) {
   .scroll-btn { --edge: max(var(--space-5), calc((100vw - 60rem) / 2 + var(--space-5))); }
