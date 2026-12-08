@@ -57,6 +57,7 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
 /* Header: same width and side padding as <main> */
 .app-header {
   position: relative;
+  z-index: 2; /* above <main> (z-index 1), otherwise the page covers the fixed play/stop button */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,6 +103,18 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
 }
 .menu-btn:hover { color: var(--accent); }
 .app-header-tools, .header-tools { display: inline-flex; align-items: center; }
+/* Song play/stop stays fixed in the top-right corner (left of the hamburger) while the page scrolls. */
+.scroll-btn {
+  --edge: max(var(--space-4), calc((100vw - 60rem) / 2 + var(--space-4)));
+  position: fixed;
+  inset-block-start: max(var(--space-2), env(safe-area-inset-top));
+  inset-inline-end: calc(var(--edge) + var(--tap-target));
+  z-index: 6;
+  background: var(--surface);
+}
+@media (min-width: 40rem) {
+  .scroll-btn { --edge: max(var(--space-5), calc((100vw - 60rem) / 2 + var(--space-5))); }
+}
 /* Hamburger menu: native popover (light dismiss, Esc), anchored under the header's right edge. */
 .app-menu {
   inset: auto;
