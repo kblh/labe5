@@ -536,6 +536,14 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   opacity: 0.6;
 }
 :root[data-theme="dark"] .song-art { opacity: 0.35; }
+/* Homepage bamboo (.art-plants): on phones only the tone, like the song detail. */
+/* Song controls: the floating button on wide screens, the hamburger entry on phones. */
+.menu-tools-btn { display: none; }
+@media (max-width: 40rem) {
+  .home-art .art-plants { display: none; }
+  .tools-fab { display: none; }
+  .menu-tools-btn { display: block; }
+}
 
 /* Song controls: floating button -> modal dialog with labelled rows. */
 .tools-fab {

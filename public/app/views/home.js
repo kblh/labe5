@@ -61,7 +61,9 @@ export function renderHome({ store, query, texts, navigate }) {
   let state = { query: query ?? {}, texts: texts ?? null };
 
   const root = el('div', 'home');
-  root.append(songArt('home'), el('h1', 'visually-hidden', 'Písně'));
+  const art = songArt('home');
+  art.setAttribute('class', 'song-art home-art'); // on phones only its tone is shown (app.css)
+  root.append(art, el('h1', 'visually-hidden', 'Písně'));
 
   const controls = el('div', 'home-controls');
   controls.setAttribute('role', 'search');

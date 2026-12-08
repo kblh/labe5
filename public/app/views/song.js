@@ -143,6 +143,15 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   fab.type = 'button';
   fab.setAttribute('aria-haspopup', 'dialog');
   fab.addEventListener('click', () => toolbar.showModal());
+  // On phones the floating button is hidden; the same dialog opens from the hamburger menu.
+  const menu = document.getElementById('app-menu');
+  const menuTools = el('button', 'menu-tools-btn', 'Ovládání');
+  menuTools.type = 'button';
+  menuTools.addEventListener('click', () => {
+    menu?.hidePopover?.();
+    toolbar.showModal();
+  });
+  menu?.prepend(menuTools);
 
   // transposition
   const down = button(CONTROLS.down);
@@ -414,6 +423,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     destroyed = true;
     stopScroll();
     scrollBtn.remove();
+    menuTools.remove();
     wake?.destroy();
     for (const c of cleanups.splice(0)) {
       try { c(); } catch { /* ignore */ }
