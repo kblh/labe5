@@ -17,7 +17,7 @@ import { registerSw } from './sw-register.js';
 import { showToast } from './ui/toast.js';
 
 const THEME_KEY = 'labe5.theme';
-const THEME_COLORS = { dark: '#000000', light: '#faf7f2' };
+const THEME_COLORS = { dark: '#242927', light: '#f9f7ed' };
 const APP_TITLE = 'Labe5 – zpěvník';
 const RESTORE_TIMEOUT_MS = 1500;
 
@@ -154,11 +154,6 @@ export function navigate(hash, { replace = false } = {}) {
 }
 
 // --- rendering ---
-function navSection(route) {
-  if (route === 'home' || route === 'song') return 'home';
-  return route.replace(/s?$/, 's');
-}
-
 function render() {
   if (!store) return;
   // In-page anchors (e.g. "#app") are not routes: keep the current view; with none yet, show home.
@@ -186,11 +181,6 @@ function render() {
     return;
   }
   document.title = title ? `${title} – ${APP_TITLE}` : APP_TITLE;
-  const section = navSection(route.route);
-  for (const a of document.querySelectorAll('.app-nav a')) {
-    if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  }
   current = { route: route.route, id: route.id, handle: viewHandle };
   // Only on real navigation (route/id changed), not for same-route re-renders or the first paint.
   if (!sameView) {

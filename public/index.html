@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Labe5 – zpěvník</title>
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#242927">
   <script>
     (function () {
       var t;
@@ -14,7 +14,7 @@
       }
       document.documentElement.dataset.theme = t;
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.content = t === 'light' ? '#faf7f2' : '#000000';
+      if (m) m.content = t === 'light' ? '#f9f7ed' : '#242927';
     })();
   </script>
   <link rel="manifest" href="manifest.webmanifest">
@@ -28,15 +28,12 @@
   <a class="skip-link" href="#app">Přeskočit na obsah</a>
   <header class="app-header">
     <a class="app-title" href="#/">Labe5 <span class="app-title-sub">zpěvník</span></a>
-    <nav class="app-nav" aria-label="Hlavní navigace">
-      <a href="#/" data-nav="home">Písně</a>
-      <a href="#/authors" data-nav="authors">Autoři</a>
-      <a href="#/playlists" data-nav="playlists">Playlisty</a>
-      <a href="#/tags" data-nav="tags">Tagy</a>
-    </nav>
-    <div class="app-actions">
-      <button type="button" id="theme-btn" class="icon-btn" aria-pressed="false">Tmavý režim</button>
-      <button type="button" id="lock-btn" class="icon-btn" hidden>Zamknout</button>
+    <button type="button" id="menu-btn" class="menu-btn" popovertarget="app-menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <div id="app-menu" class="app-menu" popover>
+      <button type="button" id="theme-btn">Tmavý režim</button>
+      <button type="button" id="lock-btn" hidden>Zamknout</button>
     </div>
   </header>
   <main id="app" tabindex="-1"><p class="muted">Načítám…</p></main>

@@ -52,7 +52,11 @@ function group(label, ...children) {
   const g = el('div', 'tool-group');
   g.setAttribute('role', 'group');
   g.setAttribute('aria-label', label);
-  g.append(...children);
+  const h = el('span', 'tool-heading', label);
+  h.setAttribute('aria-hidden', 'true'); // the group's aria-label already names it
+  const row = el('div', 'tool-row');
+  row.append(...children);
+  g.append(h, row);
   return g;
 }
 
@@ -128,7 +132,18 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   }
 
   // --- toolbar ---
-  const toolbar = el('div', 'song-toolbar frame');
+  // Controls live in a modal dialog opened by a floating button, so the text gets the whole screen.
+  const toolbar = el('dialog', 'tools-dialog');
+  toolbar.setAttribute('aria-labelledby', 'tools-title');
+  const panel = el('div', 'tools-panel');
+  const toolsTitle = el('h2', 'tools-title', 'Ovládání');
+  toolsTitle.id = 'tools-title';
+  panel.append(toolsTitle);
+  toolbar.append(panel);
+  const fab = el('button', 'tools-fab', 'Ovládání');
+  fab.type = 'button';
+  fab.setAttribute('aria-haspopup', 'dialog');
+  fab.addEventListener('click', () => toolbar.showModal());
 
   // transposition
   const down = button(CONTROLS.down);
@@ -137,14 +152,14 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const tOut = el('output', 'transpose-value');
   tOut.setAttribute('aria-live', 'polite');
   tOut.setAttribute('aria-label', 'Posun v půltónech');
-  toolbar.append(group('Transpozice', down, tOut, up, reset));
+  panel.append(group('Transpozice', down, tOut, up, reset));
 
   // chords on/off
   const chordsBtn = button(CONTROLS.chords, { pressed: chordsVisible, className: 'tool-text' });
   // font size
   const smaller = button(CONTROLS.smaller);
   const bigger = button(CONTROLS.bigger);
-  toolbar.append(group('Zobrazení', chordsBtn, smaller, bigger));
+  panel.append(group('Zobrazení', chordsBtn, smaller, bigger));
 
   // reading helpers: wake lock (only when supported) + autoscroll
   const reading = [];
@@ -159,7 +174,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const speedGroup = group('Rychlost posouvání', ...speedBtns);
   speedGroup.classList.add('tool-subgroup');
   reading.push(speedGroup);
-  toolbar.append(group('Čtení', ...reading));
+  panel.append(group('Čtení', ...reading));
 
   // YouTube (online only)
   const ytUrl = safeHttpUrl(song.youtube);
@@ -169,7 +184,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     yt.href = ytUrl;
     yt.target = '_blank';
     yt.rel = 'noopener noreferrer';
-    toolbar.append(yt);
+    panel.append(yt);
     const syncOnline = () => { yt.hidden = !navigator.onLine; };
     syncOnline();
     listen(window, 'online', syncOnline);
@@ -179,7 +194,13 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   // --- text area ---
   const textArea = el('div', 'song-text');
   textArea.tabIndex = -1;
-  root.append(header, toolbar, textArea);
+  const closeTools = el('button', 'tools-close', 'Zavřít');
+  closeTools.type = 'button';
+  closeTools.addEventListener('click', () => toolbar.close());
+  panel.append(closeTools);
+  // click on the backdrop (the dialog element itself) closes it
+  toolbar.addEventListener('click', (e) => { if (e.target === toolbar) toolbar.close(); });
+  root.append(header, textArea, fab, toolbar);
 
   function renderSections(sections) {
     const frag = document.createDocumentFragment();
