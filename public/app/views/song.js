@@ -19,6 +19,7 @@ import {
 } from '../prefs.js';
 import { renderLine } from '../ui/chord-line.js';
 import { frame } from '../ui/frame.js';
+import { songArt } from '../ui/art.js';
 import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
 import { createWakeLockController } from '../wake-lock.js';
 
@@ -214,7 +215,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   panel.append(closeTools);
   // click on the backdrop (the dialog element itself) closes it
   toolbar.addEventListener('click', (e) => { if (e.target === toolbar) toolbar.close(); });
-  root.append(header, textArea, fab, toolbar);
+  root.append(songArt(id, { plants: false }), header, textArea, fab, toolbar);
 
   function renderSections(sections) {
     const frag = document.createDocumentFragment();

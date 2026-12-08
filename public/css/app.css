@@ -512,6 +512,18 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   text-decoration: none;
 }
 
+/* Full-page ink-painting background (ui/art.js): behind the text, never interactive. */
+.song-art {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  opacity: 0.6;
+}
+:root[data-theme="dark"] .song-art { opacity: 0.35; }
+
 /* Song controls: floating button -> modal dialog with labelled rows. */
 .tools-fab {
   position: fixed;

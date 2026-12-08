@@ -7,6 +7,7 @@
 //           focus and caret survive typing. main.js calls it for query-only hash changes.
 //   focus   focuses the search input unless the device is touch-first (no keyboard pop-up).
 // navigate(hash, {replace?}) is supplied by main.js; typing uses replace, letter/mode push.
+import { songArt } from '../ui/art.js';
 import { buildHash } from '../router.js';
 import { plural } from '../text.js';
 import { availableLetters } from '../filters.js';
@@ -60,7 +61,7 @@ export function renderHome({ store, query, texts, navigate }) {
   let state = { query: query ?? {}, texts: texts ?? null };
 
   const root = el('div', 'home');
-  root.append(el('h1', 'visually-hidden', 'Písně'));
+  root.append(songArt('home'), el('h1', 'visually-hidden', 'Písně'));
 
   const controls = el('div', 'home-controls');
   controls.setAttribute('role', 'search');

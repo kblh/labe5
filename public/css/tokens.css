@@ -44,6 +44,7 @@
   --chord: #e66b6b;
   --border: #454c48;
   --focus: #e66b6b;
+  --art-ink: #444d49; /* bamboo on the homepage: deliberately low contrast */
   --danger: #ff8a80;
 }
 
@@ -57,5 +58,6 @@
   --chord: #da2127;
   --border: #d3d0c0;
   --focus: #da2127;
+  --art-ink: #c6d0cb;
   --danger: #b3261e;
 }
