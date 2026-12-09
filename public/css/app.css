@@ -137,6 +137,9 @@ main:focus { outline: none; } /* programmatic focus after navigation only */
   background: color-mix(in srgb, var(--surface) 80%, transparent);
   backdrop-filter: blur(4px);
 }
+/* A non-modal popover leaves the page below interactive: while it is open, nothing underneath reacts (no hover, no pointer cursor). */
+body:has(.app-menu:popover-open) { pointer-events: none; }
+.app-menu { pointer-events: auto; }
 .app-menu a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .app-menu:popover-open { display: flex; flex-direction: column; gap: var(--space-2); }
 
