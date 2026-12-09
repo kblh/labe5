@@ -47,6 +47,10 @@ export function setTheme(theme) {
 }
 
 function initThemeToggle() {
+  // Menu links navigate; close the popover afterwards.
+  document.getElementById('app-menu')?.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('a')) e.currentTarget.hidePopover?.();
+  });
   setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   document.getElementById('theme-btn')?.addEventListener('click', () => {
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
