@@ -9,6 +9,7 @@ import { buildHash } from '../router.js';
 import { createDebouncer } from '../debounce.js';
 import { homeModel } from '../views/home-model.js';
 import { createLetterBar } from './letter-bar.js';
+import { availableLetters } from '../filters.js';
 import { icon } from './icons.js';
 
 const DEBOUNCE_MS = 150;
@@ -82,14 +83,20 @@ export function createHeaderNav({ navigate, getStore, getTexts }) {
 
   // --- letters dialog ---
   const letters = makeDialog('Abeceda');
-  const bar = createLetterBar({
-    onToggle: (letter, wasActive) => {
-      go({ ...homeQuery(), l: wasActive ? '' : letter });
-      letters.dialog.close();
-    },
-  });
   const lettersBody = el('div', 'dialog-body');
-  lettersBody.append(bar.el, letters.close);
+  let bar = null; // built on first open, once the store is loaded
+  function ensureBar(store) {
+    if (bar) return;
+    bar = createLetterBar({
+      letters: availableLetters(store.songs).map(letter => ({ letter })),
+      onToggle: (letter, wasActive) => {
+        go({ ...homeQuery(), l: wasActive ? '' : letter });
+        letters.dialog.close();
+      },
+    });
+    lettersBody.prepend(bar.el);
+  }
+  lettersBody.append(letters.close);
   letters.dialog.append(lettersBody);
 
   const searchBtn = makeButton('Hledání', 'search', search.dialog);
@@ -99,6 +106,7 @@ export function createHeaderNav({ navigate, getStore, getTexts }) {
   function refreshLetters() {
     const store = getStore();
     if (!store) return;
+    ensureBar(store);
     bar.update(homeModel({ store, query: homeQuery(), texts: getTexts() }).letters);
   }
 

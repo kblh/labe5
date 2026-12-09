@@ -261,18 +261,16 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
 .home-search::placeholder { color: var(--text-muted); opacity: 1; }
 
 .letter-bar {
-  --gap: var(--space-1);
-  display: grid;
-  gap: var(--gap);
+  --tap-target: 50px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
 }
-/* Keyboard rows: every key has the width of a 10-key row, shorter rows are centred (staggered like a keyboard). */
-.letter-row { display: flex; justify-content: center; gap: var(--gap); }
 .letter-btn {
-  flex: none;
-  inline-size: calc((100% - 9 * var(--gap)) / 10);
-  min-inline-size: 0;
-  min-block-size: 44px;
-  padding-inline: 0;
+  min-inline-size: var(--tap-target);
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-2);
 }
 .letter-btn[aria-pressed="true"] {
   background: var(--accent);
