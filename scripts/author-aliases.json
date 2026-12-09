@@ -27,6 +27,7 @@
     { "id": "karel-zich", "name": "Karel Zich", "sort": "Zich Karel", "aliases": [], "kind": "person" },
     { "id": "kozeny-hrdla", "name": "Kožený Hrdla", "sort": "Kožený Hrdla", "aliases": [], "kind": "band" },
     { "id": "kristina", "name": "Kristína", "sort": "Kristína", "aliases": [], "kind": "person" },
+    { "id": "leonard-cohen", "name": "Leonard Cohen", "sort": "Cohen Leonard", "aliases": ["Cohen Leonard", "Cohen, Leonard"], "kind": "person" },
     { "id": "ladislav-vodicka", "name": "Ladislav Vodička", "sort": "Vodička Ladislav", "aliases": [], "kind": "person" },
     { "id": "malina-brothers", "name": "Malina Brothers", "sort": "Malina Brothers", "aliases": [], "kind": "band" },
     { "id": "marien", "name": "Marien", "sort": "Marien", "aliases": [], "kind": "band" },
