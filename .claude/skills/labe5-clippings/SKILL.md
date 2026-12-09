@@ -21,9 +21,9 @@ Zpracuje složku `labe5-data/Clippings/` (stránky s písničkami uložené Web 
      ```
      node scripts/add-song.js --title "Název" --author "Jméno" --source "<source>" --file /tmp/clip-song.txt
      ```
-   - **Úspěch** (skript skončil s kódem 0) → clip smaž (`rm`) a dočasný soubor také. Nahlas i případné `issues`, `ambiguous B` a `new author` (viz `labe5-add`); clip se smaže i tak, upozornění jsou jen informace pro uživatele.
+   - **Úspěch** (skript skončil s kódem 0) → clip smaž (`rm`) a dočasný soubor také. Nahlas i případné `issues` a `new author` (viz `labe5-add`); `ambiguous B` se bere jako české B (= Bb), neptej se na něj, jen to uveď. Jen když uživatel předem řekl, že jde o mezinárodní zápis (B = H), řiď se `labe5-add`; clip se smaže i tak, upozornění jsou jen informace pro uživatele.
    - **Chyba** (skript vyhodil chybu, např. duplicita podle `source` nebo názvu a autora) → **clip ponech** a uveď důvod.
-4. **Shrň:** co se zařadilo (slug, počet problémů a jejich druhy), co se přeskočilo a proč, `ambiguous B`, noví autoři. Doporuč `npm run seal` a `npm run build`.
+4. **Shrň:** co se zařadilo (slug, počet problémů a jejich druhy), co se přeskočilo a proč, noví autoři (u `ambiguous B` jen poznámka, že se počítá s českým B). Doporuč `npm run seal` a `npm run build`.
 
 ## Doporučená šablona Web Clipperu
 

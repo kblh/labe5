@@ -22,7 +22,7 @@ Přidá jednu písničku do `labe5-data/` přes `scripts/add-song.js`. Soubory n
    (nebo text na stdin: `node scripts/add-song.js … < /tmp/song.txt`). Vypíše `added <slug> (N issues)`, druhy problémů, `ambiguous B` a `new author: …`.
 6. **Nahlas uživateli:**
    - slug a počet problémů s jejich druhy (`mid-word`, `overhang`, `tablature`, `unparsable` …) a že text je potřeba případně zkontrolovat v `labe5-data/songs-src/<slug>.md`;
-   - **ambiguous B:** píseň používá `B` bez `H`, takže nejde poznat, zda je to české B (= Bb) nebo anglické; nech uživatele rozhodnout;
+   - **ambiguous B:** píseň používá `B` bez `H`. Počítá se s českým B (= Bb), takže se **neptej** a nic neupravuj; stačí zmínit, že to tak je. Pokud uživatel předem řekl, že vstup je v mezinárodním zápisu (B = H), pak (a jen tehdy) `B` ve zdroji převeď na `H` podle jeho pokynu;
    - **new author:** založil se nový autor podle zadaného jména; zeptej se, zda nejde o variantu známého autora (pak přidat alias do `scripts/author-aliases.json`).
 7. **Chyba** (duplicita podle `source` nebo názvu a autora, chybějící salt) → nic se nezapsalo; vysvětli a zeptej se, co dál.
 8. Následně uživateli doporuč `npm run seal` (přezašifrování po ručních úpravách zdrojů) a `npm run build` (přegenerování `data.json`); spusť je jen na požádání.
