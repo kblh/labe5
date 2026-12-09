@@ -5,7 +5,7 @@ export const ICONS = {
   author: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M4 20c0-4 4-6 8-6s8 2 8 6'],
   playlist: ['M3 6h13M3 11h13M3 16h7', 'M15 14v6l5-3z'],
   search: ['M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 'M15.5 15.5L20 20'],
-  letters: ['M4 7h16M4 12h16M4 17h16', 'M7 7v0M11 7v0M15 7v0M5.5 12v0M9.5 12v0M13.5 12v0M7 17v0M11 17v0'],
+  letters: ['M2.5 19l5-14 5 14M4.3 14h6.4', 'M14.5 5h6l-6 14h6'], // A–Z
 };
 
 export function icon(name, size = 20) {
@@ -20,7 +20,7 @@ export function icon(name, size = 20) {
     path.setAttribute('d', d);
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', 'currentColor');
-    path.setAttribute('stroke-width', name === 'letters' ? '2.5' : '1.5');
+    path.setAttribute('stroke-width', '1.5');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
     svg.append(path);
