@@ -1,11 +1,11 @@
 // Homepage view.
 //
-// renderHome({store, query, texts, navigate}) -> {el, update(query, texts), focus()}
+// renderHome({store, query, texts, navigate}) -> {el, update(query, texts), destroy()}
 //   el      the view root (built once)
 //   update  re-renders ONLY the results region/letters/mode/status in place for a new
 //           query (and optionally new texts). The search input is never replaced, so
 //           focus and caret survive typing. main.js calls it for query-only hash changes.
-//   focus   focuses the search input unless the device is touch-first (no keyboard pop-up).
+//   destroy removes the header search button (the search dialog is part of the view).
 // navigate(hash, {replace?}) is supplied by main.js; typing uses replace, letter/mode push.
 import { songArt } from '../ui/art.js';
 import { buildHash } from '../router.js';
@@ -18,11 +18,12 @@ import { homeModel } from './home-model.js';
 
 const DEBOUNCE_MS = 150;
 const MODE_LABELS = [['title', 'Název'], ['author', 'Autor'], ['playlist', 'Playlist']];
-// Stroke icons (24x24 viewBox) for the grouping modes; the accessible name is the label.
+// Stroke icons (24x24 viewBox) for the grouping modes and the search button; the accessible name is the label.
 const MODE_ICONS = {
   title: ['M5 6h14M12 6v13'],
   author: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M4 20c0-4 4-6 8-6s8 2 8 6'],
   playlist: ['M3 6h13M3 11h13M3 16h7', 'M15 14v6l5-3z'],
+  search: ['M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 'M15.5 15.5L20 20'],
 };
 function modeIcon(value) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -65,6 +66,9 @@ export function renderHome({ store, query, texts, navigate }) {
   art.setAttribute('class', 'song-art home-art'); // on phones only its tone is shown (app.css)
   root.append(art, el('h1', 'visually-hidden', 'Písně'));
 
+  // Search, letters and grouping live in a modal dialog opened from a magnifier button in the header.
+  const dialog = el('dialog', 'search-dialog');
+  dialog.setAttribute('aria-label', 'Hledání a filtry');
   const controls = el('div', 'home-controls');
   controls.setAttribute('role', 'search');
 
@@ -88,12 +92,20 @@ export function renderHome({ store, query, texts, navigate }) {
     if (shouldApplyDraft({ connected: root.isConnected, hash: location.hash })) go(draft(), { replace: true });
   });
   input.addEventListener('input', () => debouncer.schedule());
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    debouncer.cancel();
+    go(draft(), { replace: true });
+    dialog.close();
+  });
 
   const letterBar = createLetterBar({
     letters: availableLetters(store.songs).map(letter => ({ letter })),
     onToggle: (letter, wasActive) => {
       debouncer.cancel();
       go({ ...draft(), l: wasActive ? '' : letter });
+      dialog.close();
     },
   });
 
@@ -127,8 +139,23 @@ export function renderHome({ store, query, texts, navigate }) {
 
   const searchRow = el('div', 'home-search-row');
   searchRow.append(input, modeSet);
-  controls.append(searchRow, letterBar.el);
-  root.append(controls, status, results);
+  const closeBtn = el('button', 'search-close', 'Zavřít');
+  closeBtn.type = 'button';
+  closeBtn.addEventListener('click', () => dialog.close());
+  controls.append(searchRow, letterBar.el, closeBtn);
+  dialog.append(controls);
+  // click on the backdrop (the dialog element itself) closes it
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  root.append(dialog, status, results);
+
+  const openBtn = el('button', 'menu-btn search-btn');
+  openBtn.type = 'button';
+  openBtn.setAttribute('aria-label', 'Hledání');
+  openBtn.setAttribute('aria-haspopup', 'dialog');
+  openBtn.append(modeIcon('search'));
+  openBtn.addEventListener('click', () => dialog.showModal());
+  const slot = document.getElementById('header-tools');
+  slot?.replaceChildren(openBtn);
 
   function update(nextQuery, nextTexts) {
     const prevQ = state.query?.q ?? '';
@@ -141,6 +168,7 @@ export function renderHome({ store, query, texts, navigate }) {
       debouncer.cancel();
       input.value = m.q;
     }
+    openBtn.classList.toggle('is-active', Boolean(m.q || state.query.l || m.mode !== 'title'));
     letterBar.update(m.letters);
     radios.get(m.mode).checked = true;
     const s = statusText(m);
@@ -155,11 +183,12 @@ export function renderHome({ store, query, texts, navigate }) {
     }
   }
 
-  function focus() {
-    if (window.matchMedia?.('(pointer: coarse)').matches) return;
-    input.focus({ preventScroll: true });
+  function destroy() {
+    debouncer.cancel();
+    if (dialog.open) dialog.close();
+    if (openBtn.parentNode === slot) slot.replaceChildren();
   }
 
   update(state.query, state.texts);
-  return { el: root, update, focus };
+  return { el: root, update, destroy };
 }
