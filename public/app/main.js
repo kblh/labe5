@@ -54,6 +54,20 @@ function initThemeToggle() {
   document.getElementById('app-menu')?.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('a')) e.currentTarget.hidePopover?.();
   });
+  // Light dismiss of a non-modal popover lets the click through to the page below: swallow a click that
+  // started outside the open menu (the menu button itself still toggles it).
+  const menu = document.getElementById('app-menu');
+  let swallow = false;
+  document.addEventListener('pointerdown', (e) => {
+    swallow = Boolean(menu?.matches(':popover-open') && e.target instanceof Element
+      && !e.target.closest('#app-menu, #menu-btn'));
+  }, true);
+  document.addEventListener('click', (e) => {
+    if (!swallow) return;
+    swallow = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   document.getElementById('theme-btn')?.addEventListener('click', () => {
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
