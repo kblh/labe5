@@ -1,6 +1,6 @@
 // Renders artModel(seed) as a full-page SVG background (home: whole picture, song detail: tone only) (aria-hidden, decorative).
 // Colours are CSS tokens set as inline styles, so the picture follows the light/dark theme:
-// ink = --text (moon, mist), bamboo = --art-ink, seal = --accent, snow = --surface. Opacity of the whole picture lives in app.css (.song-art).
+// ink = --text (moon, mist), bamboo = --art-ink, snow = --surface. Opacity of the whole picture lives in app.css (.song-art).
 import { artModel } from './art-model.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -55,14 +55,6 @@ export function songArt(seed, { plants = true } = {}) {
   const snow = svg('g', { class: 'art-plants', opacity: 0.8 }, { fill: 'var(--surface)' });
   for (const d of m.dots) snow.append(svg('circle', { cx: d.x, cy: d.y, r: d.r }));
   if (plants) root.append(snow);
-
-  const { seal } = m;
-  const stamp = svg('g', { class: 'art-plants', transform: `translate(${seal.x} ${seal.y})` });
-  stamp.append(svg('rect', { width: seal.w, height: seal.h, rx: 9, opacity: 0.75 }, { fill: 'var(--accent)' }));
-  for (const y of [8, 14, 20]) {
-    stamp.append(svg('path', { d: `M5 ${y}h12`, 'stroke-width': 1.2, opacity: 0.7, fill: 'none' }, { stroke: 'var(--surface)' }));
-  }
-  if (plants) root.append(stamp);
 
   return root;
 }
