@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildStore } from '../public/app/store.js';
-import { collator, firstLetter, availableLetters, byLetter, sortSongs, groupSongs } from '../public/app/filters.js';
+import { collator, firstLetter, availableLetters, byLetter, sortSongs, groupSongs, surnameFirst } from '../public/app/filters.js';
 
 const S = (id, title, authors = []) => ({ id, title, authors, tags: [] });
 
@@ -104,4 +104,13 @@ test('groupSongs playlist', () => {
   assert.deepEqual(g2.map(x => x.key), ['p1', 'p2', '_none']);
   assert.deepEqual(g2[0].songs.map(s => s.id), ['s2']);
   assert.deepEqual(groupSongs(store, [], 'playlist'), []);
+});
+
+test('surnameFirst', () => {
+  assert.equal(surnameFirst('Pavel Bobek', 'Bobek Pavel'), 'Bobek, Pavel');
+  assert.equal(surnameFirst('Jan Werich Starší', 'Werich Starší Jan'), 'Werich Starší, Jan');
+  assert.equal(surnameFirst('Karel Kryl', 'Karel Kryl'), 'Karel Kryl');
+  assert.equal(surnameFirst('Wanastowi Vjecy', 'Wanastowi Vjecy'), 'Wanastowi Vjecy');
+  assert.equal(surnameFirst('Zdeněk', 'Zdeněk'), 'Zdeněk');
+  assert.equal(surnameFirst('Karel Kryl', undefined), 'Karel Kryl');
 });

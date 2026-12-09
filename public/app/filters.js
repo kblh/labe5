@@ -55,6 +55,21 @@ function groupByTitle(songs) {
   return [...m.keys()].sort(compareLetters).map(l => ({ key: l, label: l, songs: m.get(l) }));
 }
 
+// "Pavel Bobek" + sort "Bobek Pavel" -> "Bobek, Pavel". Only when sort is a rotation of name (surname first);
+// bands and anything unclear keep the plain name.
+export function surnameFirst(name, sort) {
+  const n = String(name ?? '').trim().split(/\s+/);
+  const t = String(sort ?? '').trim().split(/\s+/);
+  if (n.length < 2 || n.length !== t.length) return name;
+  for (let k = 1; k < t.length; k++) {
+    if (t.slice(k).join(' ') === n.slice(0, t.length - k).join(' ')
+      && t.slice(0, k).join(' ') === n.slice(t.length - k).join(' ')) {
+      return `${t.slice(0, k).join(' ')}, ${t.slice(k).join(' ')}`;
+    }
+  }
+  return name;
+}
+
 function groupByAuthor(store, songs) {
   const m = new Map();
   const none = [];
@@ -65,7 +80,7 @@ function groupByAuthor(store, songs) {
       continue;
     }
     for (const a of authors) {
-      if (!m.has(a.id)) m.set(a.id, { key: a.id, label: a.name, sort: a.sort || a.name, songs: [] });
+      if (!m.has(a.id)) m.set(a.id, { key: a.id, label: surnameFirst(a.name, a.sort), sort: a.sort || a.name, songs: [] });
       const g = m.get(a.id);
       if (!g.songs.includes(s)) g.songs.push(s);
     }
