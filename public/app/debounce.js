@@ -14,7 +14,7 @@ export function createDebouncer(delay, run, { setTimeout: st = globalThis.setTim
       run();
     }, delay);
   };
-  return { schedule, cancel };
+  return { schedule, cancel, get pending() { return id !== null; } };
 }
 
 // A pending draft may only be written to the hash while the home view is still on screen and current.

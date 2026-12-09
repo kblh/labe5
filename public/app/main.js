@@ -15,6 +15,7 @@ import { createKeyStore } from './key-store.js';
 import { createUnlockDialog } from './unlock-dialog.js';
 import { registerSw } from './sw-register.js';
 import { showToast } from './ui/toast.js';
+import { createHeaderNav } from './ui/header-nav.js';
 
 const THEME_KEY = 'labe5.theme';
 const THEME_COLORS = { dark: '#242927', light: '#f9f7ed' };
@@ -32,6 +33,8 @@ const LOCKABLE = !FIXTURE; // a plain (dev fixture) vault is always unlocked, it
 const texts = () => (vault?.state === 'unlocked' ? vault.texts() : null);
 let current = null; // {route, id, handle} of the last rendered view; handle = {update, focus, destroy} if the view has them
 let firstRender = true;
+// Search + letters dialogs in the header (all pages); sync() keeps them in step with the route.
+const headerNav = createHeaderNav({ navigate: (h, o) => navigate(h, o), getStore: () => store, getTexts: () => texts() });
 
 // --- theme ---
 export function setTheme(theme) {
@@ -163,6 +166,7 @@ function render() {
   // In-page anchors (e.g. "#app") are not routes: keep the current view; with none yet, show home.
   if (!isRouteHash(location.hash) && current) return;
   const route = parseHash(isRouteHash(location.hash) ? location.hash : '');
+  headerNav.sync(route);
   const sameView = current && current.route === route.route && current.id === route.id;
   if (sameView && current.handle?.update && app.contains(current.handle.el)) {
     try {
