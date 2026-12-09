@@ -115,6 +115,8 @@ export function createHeaderNav({ navigate, getStore, getTexts }) {
 
   function sync(nextRoute) {
     route = nextRoute ?? route;
+    // the song detail has its own controls (gear) instead of search and letters
+    searchBtn.hidden = lettersBtn.hidden = route.route === 'song';
     const q = String(homeQuery().q ?? '');
     const typing = search.dialog.open && document.activeElement === input;
     if (!typing && input.value !== q) input.value = q;

@@ -1,5 +1,6 @@
 // Reusable grouped song list. DOM built with createElement/textContent only (data is untrusted).
 import { buildHash } from '../router.js';
+import { groupTitle } from './group-title.js';
 
 export const LARGE_LIST = 300; // above this, groups get content-visibility: auto (see app.css)
 
@@ -18,10 +19,7 @@ export function renderSongList(groups, store, { headingLevel = 2, showHeadings =
     const section = document.createElement('section');
     section.className = 'song-group';
     if (showHeadings) {
-      const h = document.createElement(`h${headingLevel}`);
-      h.className = 'song-group-title';
-      h.textContent = g.label;
-      section.append(h);
+      section.append(groupTitle(g.label, headingLevel));
     }
     const ul = document.createElement('ul');
     ul.className = 'song-items';

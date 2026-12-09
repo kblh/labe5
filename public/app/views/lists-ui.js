@@ -4,6 +4,8 @@ import { buildHash } from '../router.js';
 import { plural } from '../text.js';
 import { renderSongList } from '../ui/song-list.js';
 import { renderNotFound } from './not-found.js';
+import { groupTitle } from '../ui/group-title.js';
+import { groupByInitial } from './lists-model.js';
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -27,17 +29,22 @@ export function indexView({ title, route, items, empty, index = null }) {
     root.append(el('p', 'muted', empty));
     return root;
   }
-  const ul = el('ul', 'entity-items');
-  for (const it of items) {
-    const li = document.createElement('li');
-    const a = el('a', 'entity-link');
-    a.href = buildHash(route, { id: it.id });
-    a.append(el('span', 'entity-name', it.name ?? ''));
-    a.append(el('span', 'entity-count', `${it.count} ${plural(it.count, 'píseň', 'písně', 'písní')}`));
-    li.append(a);
-    ul.append(li);
+  for (const g of groupByInitial(items)) {
+    const section = el('section', 'song-group');
+    section.append(groupTitle(g.label));
+    const ul = el('ul', 'entity-items');
+    for (const it of g.items) {
+      const li = document.createElement('li');
+      const a = el('a', 'entity-link');
+      a.href = buildHash(route, { id: it.id });
+      a.append(el('span', 'entity-name', it.label ?? it.name ?? ''));
+      a.append(el('span', 'entity-count', `${it.count} ${plural(it.count, 'píseň', 'písně', 'písní')}`));
+      li.append(a);
+      ul.append(li);
+    }
+    section.append(ul);
+    root.append(section);
   }
-  root.append(ul);
   return root;
 }
 

@@ -20,6 +20,7 @@ import {
 import { renderLine } from '../ui/chord-line.js';
 import { frame } from '../ui/frame.js';
 import { songArt } from '../ui/art.js';
+import { icon } from '../ui/icons.js';
 import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
 import { createWakeLockController } from '../wake-lock.js';
 
@@ -143,15 +144,14 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   fab.type = 'button';
   fab.setAttribute('aria-haspopup', 'dialog');
   fab.addEventListener('click', () => toolbar.showModal());
-  // On phones the floating button is hidden; the same dialog opens from the hamburger menu.
-  const menu = document.getElementById('app-menu');
-  const menuTools = el('button', 'menu-tools-btn', 'Ovládání');
-  menuTools.type = 'button';
-  menuTools.addEventListener('click', () => {
-    menu?.hidePopover?.();
-    toolbar.showModal();
-  });
-  menu?.prepend(menuTools);
+  // The same dialog opens from a gear icon in the app header, left of the hamburger.
+  const gearBtn = el('button', 'menu-btn header-btn gear-btn');
+  gearBtn.type = 'button';
+  gearBtn.setAttribute('aria-label', 'Ovládání');
+  gearBtn.setAttribute('aria-haspopup', 'dialog');
+  gearBtn.append(icon('gear'));
+  gearBtn.addEventListener('click', () => toolbar.showModal());
+  document.getElementById('header-tools-fixed')?.prepend(gearBtn);
 
   // transposition
   const down = button(CONTROLS.down);
@@ -160,14 +160,18 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const tOut = el('output', 'transpose-value');
   tOut.setAttribute('aria-live', 'polite');
   tOut.setAttribute('aria-label', 'Posun v půltónech');
-  panel.append(group('Transpozice', down, tOut, up, reset));
+  const keyShift = el('p', 'key-shift muted');
+  keyShift.setAttribute('aria-live', 'polite');
+  panel.append(group('Transpozice', keyShift, down, tOut, up, reset));
 
   // chords on/off
   const chordsBtn = button(CONTROLS.chords, { pressed: chordsVisible, className: 'tool-text' });
   // font size
   const smaller = button(CONTROLS.smaller);
   const bigger = button(CONTROLS.bigger);
-  panel.append(group('Zobrazení', chordsBtn, smaller, bigger));
+  const sample = el('p', 'font-sample', 'Ukázka textu');
+  sample.setAttribute('aria-hidden', 'true');
+  panel.append(group('Zobrazení', sample, chordsBtn, smaller, bigger));
 
   // reading helpers: wake lock (only when supported) + autoscroll
   const reading = [];
@@ -267,9 +271,27 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     if (destroyed) return;
     const text = vault?.text(id) ?? null;
     const m = songViewModel({ song, text, transpose, chordsVisible });
-    keyOut.textContent = m.key ? `Tónina: ${m.key}` : '';
-    keyOut.hidden = !m.key;
     tOut.textContent = signed(transpose);
+    // Songs rarely carry an explicit key; fall back to the first chord of the text (usually the tonic).
+    const keyOf = (shift) => {
+      const full = songViewModel({ song, text: text ?? '', transpose: shift });
+      if (full.key) return full.key;
+      for (const sec of full.sections) {
+        for (const line of sec.lines ?? []) {
+          for (const seg of line) if (seg.chord) return seg.chord;
+        }
+      }
+      return null;
+    };
+    const origKey = keyOf(0);
+    const curKey = keyOf(transpose);
+    keyShift.textContent = !curKey ? '' : curKey === origKey
+      ? `Tónina: ${curKey}` : `Tónina: ${origKey} → ${curKey}`;
+    keyShift.hidden = !curKey;
+    // the header shows the key only when it differs from the original
+    const changed = Boolean(curKey) && curKey !== origKey;
+    keyOut.textContent = changed ? keyShift.textContent : '';
+    keyOut.hidden = !changed;
     if (text === null) {
       textArea.replaceChildren(vault?.state === 'unlocked'
         ? el('p', 'song-empty muted', 'Text této písně není k dispozici.')
@@ -427,7 +449,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     destroyed = true;
     stopScroll();
     scrollBtn.remove();
-    menuTools.remove();
+    gearBtn.remove();
     wake?.destroy();
     for (const c of cleanups.splice(0)) {
       try { c(); } catch { /* ignore */ }

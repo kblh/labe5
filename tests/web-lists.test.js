@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildStore } from '../public/app/store.js';
-import { authorsModel, authorModel, playlistsModel, playlistModel, tagsModel, tagModel } from '../public/app/views/lists-model.js';
+import { displayName, groupByInitial, authorsModel, authorModel, playlistsModel, playlistModel, tagsModel, tagModel } from '../public/app/views/lists-model.js';
 
 const store = buildStore({
   songs: [
@@ -51,4 +51,16 @@ test('tagModel: songs sorted by title; unknown -> null', () => {
   const m = tagModel(store, 't1');
   assert.deepEqual(m.songs.map(s => s.id), ['s1', 's2']);
   assert.equal(tagModel(store, 'x'), null);
+});
+
+test('displayName: person -> "Příjmení, Jméno"; band and missing sort unchanged', () => {
+  assert.equal(displayName('Pavel Bobek', 'Bobek Pavel'), 'Bobek, Pavel');
+  assert.equal(displayName('Pink Floyd', 'Pink Floyd'), 'Pink Floyd');
+  assert.equal(displayName('Animals', undefined), 'Animals');
+});
+
+test('groupByInitial groups sorted items by first letter, keeping order', () => {
+  const g = groupByInitial([{ sort: 'Adams Bryan' }, { sort: 'Animals' }, { sort: 'Černoch Karel' }, { sort: 'Chladil Milan' }]);
+  assert.deepEqual(g.map(x => x.label), ['A', 'Č', 'Ch']);
+  assert.equal(g[0].items.length, 2);
 });

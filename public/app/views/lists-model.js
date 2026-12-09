@@ -1,14 +1,39 @@
 // Pure, DOM-free models of the authors / playlists / tags views. Node-testable.
-import { collator, sortSongs } from '../filters.js';
+import { collator, sortSongs, firstLetter } from '../filters.js';
 
 const byKey = key => (a, b) => collator.compare(a[key] ?? '', b[key] ?? '');
 
-// [{id, name, count}] sorted by the author's `sort` key (falls back to name), Czech collation.
+// Display name: a person's sort key "Příjmení Jméno" becomes "Příjmení, Jméno"; bands (sort === name) stay.
+export function displayName(name, sort) {
+  const n = name ?? '';
+  const s = (sort ?? '').trim();
+  if (!s || s === n) return n;
+  const i = s.indexOf(' ');
+  return i > 0 ? `${s.slice(0, i)}, ${s.slice(i + 1)}` : s;
+}
+
+// [{id, name, label, sort, count}] sorted by the author's `sort` key (falls back to name), Czech collation.
+// `label` is what the index shows ("Bobek, Pavel").
 export function authorsModel(store) {
   return store.authors
-    .map(a => ({ id: a.id, name: a.name, sort: a.sort || a.name || '', count: store.songsByAuthor(a.id).length }))
-    .sort(byKey('sort'))
-    .map(({ id, name, count }) => ({ id, name, count }));
+    .map(a => {
+      const sort = a.sort || a.name || '';
+      return { id: a.id, name: a.name, label: displayName(a.name, sort), sort, count: store.songsByAuthor(a.id).length };
+    })
+    .sort(byKey('sort'));
+}
+
+// Splits already sorted items into [{key, label, items}] by the first letter of `sort` (or name), keeping order.
+export function groupByInitial(items) {
+  const groups = [];
+  const byKeyMap = new Map();
+  for (const it of items) {
+    const key = firstLetter(it.sort ?? it.name);
+    let g = byKeyMap.get(key);
+    if (!g) { g = { key, label: key, items: [] }; byKeyMap.set(key, g); groups.push(g); }
+    g.items.push(it);
+  }
+  return groups;
 }
 
 export function authorModel(store, id) {
