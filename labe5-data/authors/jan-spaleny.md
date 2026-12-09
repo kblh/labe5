@@ -1,4 +1,4 @@
 ---
 name: Jan Spálený
-sort: Jan Spálený
+sort: Spálený Jan
 ---

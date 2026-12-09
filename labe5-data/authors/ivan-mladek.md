@@ -1,4 +1,4 @@
 ---
 name: Ivan Mládek
-sort: Ivan Mládek
+sort: Mládek Ivan
 ---
