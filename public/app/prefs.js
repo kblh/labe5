@@ -7,6 +7,7 @@
 //   labe5.t.<slug>   transposition, integer -11..11
 //   labe5.fontSize   song text font size in px, integer 14..40 (default 20)
 //   labe5.chords     '1' | '0' (default visible)
+//   labe5.favAuthors JSON array of author ids (favorites, shown at the top of home and /authors)
 //
 // Transposition semantics: `def` is the song's data default (`song.transpose ?? 0`). A stored record means
 // "the user chose something other than the default", so:
@@ -24,6 +25,7 @@ export const FONT_SIZE_DEFAULT = 20;
 const T_PREFIX = 'labe5.t.';
 const FONT_KEY = 'labe5.fontSize';
 const CHORDS_KEY = 'labe5.chords';
+const FAV_AUTHORS_KEY = 'labe5.favAuthors';
 const INT_RE = /^[+-]?\d{1,3}$/;
 
 function resolve(storage) {
@@ -99,4 +101,28 @@ export function getChordsVisible(storage) {
 
 export function setChordsVisible(visible, storage) {
   write(CHORDS_KEY, visible ? '1' : '0', storage);
+}
+
+// Favorite authors: ordered list of ids, in the order they were added. Corrupt data -> [].
+export function getFavoriteAuthors(storage) {
+  try {
+    const v = JSON.parse(read(FAV_AUTHORS_KEY, storage) ?? '[]');
+    return Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isFavoriteAuthor(id, storage) {
+  return getFavoriteAuthors(storage).includes(id);
+}
+
+// Adds or removes `id`; returns whether it is a favorite afterwards.
+export function toggleFavoriteAuthor(id, storage) {
+  const list = getFavoriteAuthors(storage);
+  const had = list.includes(id);
+  const next = had ? list.filter(x => x !== id) : [...list, id];
+  if (next.length) write(FAV_AUTHORS_KEY, JSON.stringify(next), storage);
+  else remove(FAV_AUTHORS_KEY, storage);
+  return !had;
 }

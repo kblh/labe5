@@ -160,3 +160,26 @@ test('chords visible: default true, stored as 1/0, corrupt -> true', () => {
     assert.equal(getChordsVisible(fakeStorage({ 'labe5.chords': bad })), true, `value ${JSON.stringify(bad)}`);
   }
 });
+
+// --- favorite authors ---
+import { getFavoriteAuthors, isFavoriteAuthor, toggleFavoriteAuthor } from '../public/app/prefs.js';
+
+test('favorite authors: toggle adds, removes and keeps order', () => {
+  const s = fakeStorage();
+  assert.deepEqual(getFavoriteAuthors(s), []);
+  assert.equal(toggleFavoriteAuthor('b', s), true);
+  assert.equal(toggleFavoriteAuthor('a', s), true);
+  assert.deepEqual(getFavoriteAuthors(s), ['b', 'a']);
+  assert.equal(isFavoriteAuthor('a', s), true);
+  assert.equal(toggleFavoriteAuthor('b', s), false);
+  assert.deepEqual(getFavoriteAuthors(s), ['a']);
+  toggleFavoriteAuthor('a', s);
+  assert.equal(s.map.has('labe5.favAuthors'), false);
+});
+
+test('favorite authors: corrupt or unavailable storage -> []', () => {
+  assert.deepEqual(getFavoriteAuthors(fakeStorage({ 'labe5.favAuthors': '{oops' })), []);
+  assert.deepEqual(getFavoriteAuthors(fakeStorage({ 'labe5.favAuthors': '{"a":1}' })), []);
+  assert.deepEqual(getFavoriteAuthors(throwing), []);
+  assert.doesNotThrow(() => toggleFavoriteAuthor('a', throwing));
+});

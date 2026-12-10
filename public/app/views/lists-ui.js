@@ -49,14 +49,18 @@ export function indexView({ title, route, items, empty, index = null }) {
 }
 
 // back: {href, label}; songs: song objects in display order
-export function detailView({ title, back, songs, store, empty, index = null }) {
+export function detailView({ title, back, songs, store, empty, index = null, action = null }) {
   const root = el('div', 'list-view');
   root.dataset.title = title;
   const nav = el('p', 'list-back');
   const a = el('a', null, back.label);
   a.href = back.href;
   nav.append(a);
-  root.append(nav, el('h1', null, title));
+  if (action) {
+    const head = el('div', 'list-head');
+    head.append(el('h1', null, title), action);
+    root.append(nav, head);
+  } else root.append(nav, el('h1', null, title));
   const n = songs.length;
   root.append(el('p', 'muted list-count', `${n} ${plural(n, 'píseň', 'písně', 'písní')}`));
   if (!n) root.append(el('p', 'muted', empty));

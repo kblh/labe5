@@ -11,6 +11,7 @@ import { buildHash } from '../router.js';
 import { plural } from '../text.js';
 import { icon } from '../ui/icons.js';
 import { renderSongList } from '../ui/song-list.js';
+import { favoriteAuthorsEl } from '../ui/favorite-authors.js';
 import { homeModel } from './home-model.js';
 
 const MODE_LABELS = [['title', 'Název'], ['author', 'Autor'], ['playlist', 'Playlist']];
@@ -64,6 +65,8 @@ export function renderHome({ store, query, texts, navigate }) {
   const statusBar = el('div', 'home-statusbar');
   statusBar.append(status, modeSet);
   const results = el('div', 'home-results');
+  const fav = favoriteAuthorsEl(store);
+  if (fav) root.append(fav);
   root.append(statusBar, results);
 
   function update(nextQuery, nextTexts) {
