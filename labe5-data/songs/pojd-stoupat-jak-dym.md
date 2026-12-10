@@ -1,0 +1,7 @@
+---
+title: Pojď stoupat jak dým
+authors:
+  - pavel-bobek
+source: https://pisnicky-akordy.cz/pavel-bobek/pojd-stoupat-jak-dym
+text: v2.OJCHX4oOr4KGsJxM.G-jpxYe2MhYLmaLQaxQCUsu00pUrf4XovNti1WXkfJpMy0sPMpadWIUaz7dltJMl9b6HPqfJOgJu2UIJ_WYu8ilrsas_nZc2tVfuYJ--7z04VyPVt5FcYuQnC269Q9Ce12dp6baORX2ssPcvyF_Wi4bOty20bdYaxjMMrO-2uV7nky7vMJmdTssDeRWMKzaID82ZDocryTJQ4g9a42q6FQA8t_bEbtivcvbi40Kn5MEvqbyx6HSoOjPmAmiEiU834d7RGcqKEFRvAGkrv-F76-4fxsEJ4PSiJd8mT27Hp-neZKNhOZ_w-_kGaV_ZddDa1QNLPA25hq4CVt0Uu9w3duWNfj0aHdvaU-OZ6wl29QPmr85Zquh91teq-H_wabIGvP2SbE7SfwIvf6D0bEfeXxJPHrvbj7u2rgn4rd6CRCgPsTF0kPTRZHXIRqEIvTHL2vlMtrf_CXvdBAJUZysbFiWlbffo2hZquFY
+---
