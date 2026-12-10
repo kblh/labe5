@@ -1,4 +1,4 @@
 ---
 name: Richard Müller
-sort: Richard Müller
+sort: Müller Richard
 ---

@@ -1,8 +1,7 @@
 ---
 title: Honky tonky blues
 authors:
-  - jiri-suchy
-  - jiri-slitr
+  - suchy-slitr
 source: https://pisnicky-akordy.cz/jiri-suchy-jiri-slitr/honky-tonky-blues
 text: v2.2Vw-ZFU9GGutk9Ui.fpke0LNnJMWco-qET8e74ARC7exEueQUF1rcDx1bWJU8gZRYokTVNhfFKQtU1_2WpxcBPstb4RkRcMDkaPm9K9URPdW_POshz2A5X22qN442WVqFzb1Yd7_TWfwUdOCf8QZI-YyA9C0voCBCrQsh62RA3h9FgQ4_rG4-Te3pIhb05OYdGLN3i3Wmt-VY7nejPBsSa0G9HpKTVneiFzIqHn35I51NHg-7pRoIq6Mf1as23cmDFSsaoVjFKNx3h4UshzVbzZZ2TD_pVyAPOrEPx0DZ2WfW-cEI91bZeZ17iuuuC7_YRmkJIjogyri1rSe3e9OOjrmtgqwehzQjj-BWzFtKY1lq0AQz9tskw-PD4kP2HvAT2skNqWLqyFJFOMOXfNm7tuNfZPbJOgD2S72XA1hQQdnwuzxMLMxQ8RgZ16lKQDeLgS4fUwgWKIRybrxnlwxOAUujalbFPg
 ---

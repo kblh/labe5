@@ -1,4 +1,4 @@
 ---
 name: Ivan Hlas
-sort: Ivan Hlas
+sort: Hlas Ivan
 ---
