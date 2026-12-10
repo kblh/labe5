@@ -50,9 +50,10 @@ export function indexView({ title, route, items, empty, index = null }) {
 }
 
 // back: {href, label}; songs: song objects in display order
-export function detailView({ title, back, songs, store, empty, index = null, action = null }) {
+export function detailView({ title, back, songs, store, empty, index = null, action = null, artSeed = null }) {
   const root = el('div', 'list-view');
   root.dataset.title = title;
+  if (artSeed) root.append(songArt(artSeed, { plants: false }));
   const nav = el('p', 'list-back');
   const a = el('a', null, back.label);
   a.href = back.href;
