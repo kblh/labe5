@@ -32,6 +32,8 @@ body::before {
 @media (prefers-reduced-motion: reduce) { body::before { display: none; } }
 @media (prefers-contrast: more) { body::before { display: none; } }
 @media (forced-colors: active) { body::before { display: none; } }
+/* Menu choice "Čistá barva pozadí": no grain, no ink painting. */
+:root[data-bg="plain"] body::before, :root[data-bg="plain"] .song-art { display: none; }
 
 :focus-visible {
   outline: 2px solid var(--focus);

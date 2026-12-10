@@ -18,6 +18,7 @@ import { showToast } from './ui/toast.js';
 import { createHeaderNav } from './ui/header-nav.js';
 
 const THEME_KEY = 'labe5.theme';
+const BG_KEY = 'labe5.bg';
 const THEME_COLORS = { dark: '#242927', light: '#f9f7ed' };
 const APP_TITLE = 'Labe5 – zpěvník';
 const RESTORE_TIMEOUT_MS = 1500;
@@ -49,6 +50,16 @@ export function setTheme(theme) {
   }
 }
 
+// Background: 'art' (grain + ink painting, default) or 'plain' (solid colour). Applied early by index.html.
+export function setBackground(bg) {
+  if (bg !== 'art' && bg !== 'plain') return;
+  if (bg === 'plain') document.documentElement.dataset.bg = 'plain';
+  else delete document.documentElement.dataset.bg;
+  try { localStorage.setItem(BG_KEY, bg); } catch { /* private mode */ }
+  const btn = document.getElementById('bg-btn');
+  if (btn) btn.textContent = bg === 'plain' ? 'Obrázkové pozadí' : 'Čistá barva pozadí';
+}
+
 function initThemeToggle() {
   // Menu links navigate; close the popover afterwards.
   document.getElementById('app-menu')?.addEventListener('click', (e) => {
@@ -69,6 +80,10 @@ function initThemeToggle() {
     e.stopPropagation();
   }, true);
   setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  setBackground(document.documentElement.dataset.bg === 'plain' ? 'plain' : 'art');
+  document.getElementById('bg-btn')?.addEventListener('click', () => {
+    setBackground(document.documentElement.dataset.bg === 'plain' ? 'art' : 'plain');
+  });
   document.getElementById('theme-btn')?.addEventListener('click', () => {
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
