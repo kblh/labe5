@@ -140,10 +140,6 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   toolsTitle.id = 'tools-title';
   panel.append(toolsTitle);
   toolbar.append(panel);
-  const fab = el('button', 'tools-fab', 'Ovládání');
-  fab.type = 'button';
-  fab.setAttribute('aria-haspopup', 'dialog');
-  fab.addEventListener('click', () => toolbar.showModal());
   // The same dialog opens from a gear icon in the app header, left of the hamburger.
   const gearBtn = el('button', 'menu-btn header-btn gear-btn');
   gearBtn.type = 'button';
@@ -228,7 +224,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   panel.append(closeTools);
   // click on the backdrop (the dialog element itself) closes it
   toolbar.addEventListener('click', (e) => { if (e.target === toolbar) toolbar.close(); });
-  root.append(songArt(id, { plants: false }), header, textArea, fab, toolbar);
+  root.append(songArt(id, { plants: false }), header, textArea, toolbar);
 
   function renderSections(sections) {
     const frag = document.createDocumentFragment();
