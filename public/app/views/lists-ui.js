@@ -6,6 +6,7 @@ import { renderSongList } from '../ui/song-list.js';
 import { renderNotFound } from './not-found.js';
 import { groupTitle } from '../ui/group-title.js';
 import { groupByInitial } from './lists-model.js';
+import { songArt } from '../ui/art.js';
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -24,7 +25,7 @@ export function notFoundEl() {
 export function indexView({ title, route, items, empty, index = null }) {
   const root = el('div', 'list-view');
   root.dataset.title = title;
-  root.append(el('h1', null, title));
+  root.append(songArt(route, { plants: false }), el('h1', null, title)); // tone only, like the song detail
   if (!items.length) {
     root.append(el('p', 'muted', empty));
     return root;
