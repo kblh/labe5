@@ -16,6 +16,7 @@ import { createUnlockDialog } from './unlock-dialog.js';
 import { registerSw } from './sw-register.js';
 import { showToast } from './ui/toast.js';
 import { createHeaderNav } from './ui/header-nav.js';
+import { createWakeLockController } from './wake-lock.js';
 
 const THEME_KEY = 'labe5.theme';
 const BG_KEY = 'labe5.bg';
@@ -317,8 +318,20 @@ function initStatus() {
   renderStatus();
 }
 
+// Keep the screen on while the app is open (Screen Wake Lock; silently skipped where unsupported or refused).
+function initWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  const wake = createWakeLockController({
+    request: () => navigator.wakeLock.request('screen'),
+    isVisible: () => document.visibilityState === 'visible',
+  });
+  document.addEventListener('visibilitychange', () => wake.onVisible()); // the system drops the lock on hide
+  wake.enable();
+}
+
 initThemeToggle();
 initSkipLink();
+initWakeLock();
 initStatus();
 window.addEventListener('hashchange', render);
 start();

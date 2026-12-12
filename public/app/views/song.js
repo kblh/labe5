@@ -5,7 +5,7 @@
 //   title    document title part (song title or 'Nenalezeno')
 //   update() re-checks the vault and re-renders ONLY the text area (main.js calls it on same-route renders,
 //            e.g. after a vault change); toolbar state, scroll position and focus are kept.
-//   destroy() removes every listener/timer, stops autoscroll and releases the wake lock. main.js calls it
+//   destroy() removes every listener/timer, stops autoscroll. main.js calls it
 //            before rendering another view.
 // Locked vault (vault.text(id) === null while locked) -> calm locked state with an "Odemknout" button. The
 // vault's onChange is the primary re-render trigger; after requestUnlock() settles the text is re-checked
@@ -22,7 +22,6 @@ import { frame } from '../ui/frame.js';
 import { songArt } from '../ui/art.js';
 import { icon } from '../ui/icons.js';
 import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
-import { createWakeLockController } from '../wake-lock.js';
 
 export { songViewModel } from './song-model.js';
 
@@ -169,13 +168,8 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   sample.setAttribute('aria-hidden', 'true');
   panel.append(group('Zobrazení', sample, chordsBtn, smaller, bigger));
 
-  // reading helpers: wake lock (only when supported) + autoscroll
+  // reading helpers: autoscroll
   const reading = [];
-  let wakeBtn = null;
-  if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
-    wakeBtn = button(CONTROLS.wake, { pressed: false, className: 'tool-text' });
-    reading.push(wakeBtn);
-  }
   // play/stop lives in the app header, left of the hamburger (bare icon, same look)
   const ICONS = {
     play: 'M7 4.5v15l12-7.5z',
@@ -344,20 +338,6 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   bigger.addEventListener('click', () => changeFont(FONT_STEP));
   syncFont();
 
-  // --- wake lock --- (state machine in wake-lock.js: one request in flight, no orphaned locks)
-  const syncWake = () => wakeBtn?.setAttribute('aria-pressed', String(wake?.wanted ?? false));
-  const wake = wakeBtn
-    ? createWakeLockController({
-      request: () => navigator.wakeLock.request('screen'),
-      isVisible: () => document.visibilityState === 'visible',
-      onChange: syncWake, // request failed (NotAllowedError, battery saver): toggle reset
-    })
-    : null;
-  wakeBtn?.addEventListener('click', () => {
-    wake.toggle();
-    syncWake();
-  });
-
   // --- autoscroll ---
   let speed = 0; // index into SPEEDS
   let scrolling = false;
@@ -431,7 +411,6 @@ export function renderSong({ store, vault, requestUnlock, id }) {
 
   listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') stopScroll();
-    else wake?.onVisible();
   });
 
   // --- vault ---
@@ -446,7 +425,6 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     stopScroll();
     scrollBtn.remove();
     gearBtn.remove();
-    wake?.destroy();
     for (const c of cleanups.splice(0)) {
       try { c(); } catch { /* ignore */ }
     }

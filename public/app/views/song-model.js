@@ -83,7 +83,6 @@ export const CONTROLS = {
   chords: { text: 'Akordy' },
   smaller: { text: 'A−', label: 'Zmenšit písmo', symbol: true },
   bigger: { text: 'A+', label: 'Zvětšit písmo', symbol: true },
-  wake: { text: 'Zámek obrazovky', label: 'Zapnout zámek obrazovky' },
   scroll: { text: 'Posouvat', label: 'Posouvat automaticky' },
   speed1: { text: '1', label: '1 – pomalu' },
   speed2: { text: '2', label: '2 – středně' },
