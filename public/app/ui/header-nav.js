@@ -113,6 +113,16 @@ export function createHeaderNav({ navigate, getStore, getTexts }) {
   document.getElementById('header-tools-fixed')?.prepend(searchBtn, lettersBtn);
   document.body.append(search.dialog, letters.dialog);
 
+  // Cmd+K (Ctrl+K elsewhere) opens the search; not on the song detail, where search is hidden.
+  document.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+    if (searchBtn.hidden || letters.dialog.open) return;
+    e.preventDefault();
+    if (!search.dialog.open) search.dialog.showModal();
+    input.focus();
+    input.select();
+  });
+
   function sync(nextRoute) {
     route = nextRoute ?? route;
     // the song detail has its own controls (gear) instead of search and letters
