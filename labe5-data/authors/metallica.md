@@ -1,0 +1,4 @@
+---
+name: Metallica
+sort: Metallica
+---
