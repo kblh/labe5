@@ -21,6 +21,7 @@ import { renderLine } from '../ui/chord-line.js';
 import { frame } from '../ui/frame.js';
 import { songArt } from '../ui/art.js';
 import { icon } from '../ui/icons.js';
+import { attachSongGestures } from './song-gestures.js';
 import { songViewModel, stepTranspose, safeHttpUrl, youtubeId, CONTROLS } from './song-model.js';
 
 export { songViewModel } from './song-model.js';
@@ -235,7 +236,11 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   panel.append(closeTools);
   // click on the backdrop (the dialog element itself) closes it
   toolbar.addEventListener('click', (e) => { if (e.target === toolbar) toolbar.close(); });
-  root.append(songArt(id, { plants: false }), header, textArea, ...(videoSection ? [videoSection] : []), toolbar);
+  // Transient read-out of the two-finger gestures (font size / autoscroll speed). Purely visual feedback.
+  const hud = el('div', 'gesture-hud');
+  hud.hidden = true;
+  hud.setAttribute('aria-hidden', 'true');
+  root.append(songArt(id, { plants: false }), header, textArea, ...(videoSection ? [videoSection] : []), toolbar, hud);
 
   function renderSections(sections) {
     const frag = document.createDocumentFragment();
@@ -355,8 +360,18 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   bigger.addEventListener('click', () => changeFont(FONT_STEP));
   syncFont();
 
+  let hudTimer = 0;
+  const showHud = (text) => {
+    hud.textContent = text;
+    hud.hidden = false;
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => { hud.hidden = true; }, 900);
+  };
+  cleanups.push(() => clearTimeout(hudTimer));
+
   // --- autoscroll ---
   let speed = 0; // index into SPEEDS
+  let speedFactor = 1; // multiplier set by the two-finger drag; the speed buttons reset it
   let scrolling = false;
   let raf = 0;
   let lastTs = 0;
@@ -375,7 +390,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
     if (!scrolling) return;
     const dt = lastTs ? Math.min(ts - lastTs, 100) : 0; // clamp after a stall (tab switch, jank)
     lastTs = ts;
-    carry += (SPEEDS[speed][1] * dt) / 1000;
+    carry += (SPEEDS[speed][1] * speedFactor * dt) / 1000;
     const step = Math.trunc(carry);
     if (step) {
       carry -= step;
@@ -409,22 +424,52 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   });
   speedBtns.forEach((b, i) => b.addEventListener('click', () => {
     speed = i;
+    speedFactor = 1;
     syncScroll();
   }));
   syncScroll();
   // Any manual scroll input stops autoscroll (the user takes over).
   // Touches on the toolbar itself are taps on its controls, not scrolling.
+  const ownControl = (t) => t instanceof Node && (toolbar.contains(t) || scrollBtn.contains(t));
   const userScroll = (e) => {
-    if (scrolling && !(e.target instanceof Node && (toolbar.contains(e.target) || scrollBtn.contains(e.target)))) stopScroll();
+    if (scrolling && !ownControl(e.target)) stopScroll();
   };
   listen(window, 'wheel', userScroll, { passive: true });
-  listen(window, 'touchstart', userScroll, { passive: true });
   listen(window, 'keydown', (e) => {
     // Space/Enter on a focused control activates it; only page-scrolling keys stop autoscroll.
     if (SCROLL_KEYS.has(e.key) && !(e.key === ' ' && e.target instanceof HTMLButtonElement)) {
       if (scrolling) stopScroll();
     }
   });
+
+  // --- touch gestures: pinch = font size, two fingers up/down = autoscroll speed ---
+  const previewFont = (next, anchorY) => {
+    if (next !== fontSize) {
+      const prev = fontSize;
+      // keep the text under the fingers in place while it reflows
+      const textTop = textArea.getBoundingClientRect().top + window.scrollY;
+      const docY = window.scrollY + anchorY;
+      fontSize = next;
+      syncFont();
+      if (docY > textTop) window.scrollBy(0, (docY - textTop) * (next / prev - 1));
+    }
+    showHud(`Písmo ${fontSize} px`);
+  };
+  const detachGestures = attachSongGestures({
+    getFontSize: () => fontSize,
+    previewFontSize: previewFont,
+    commitFontSize: (n) => setFontSize(n),
+    getSpeedFactor: () => speedFactor,
+    setSpeedFactor: (f) => {
+      speedFactor = f;
+      showHud(`Rychlost ×${f.toLocaleString('cs', { maximumFractionDigits: 2 })}`);
+    },
+    ignore: ownControl,
+    onTakeover: () => { if (scrolling) stopScroll(); },
+    fontMin: FONT_SIZE_MIN,
+    fontMax: FONT_SIZE_MAX,
+  });
+  cleanups.push(detachGestures);
 
   listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') stopScroll();

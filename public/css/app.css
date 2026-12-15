@@ -648,7 +648,25 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   overflow-wrap: anywhere;
   scroll-margin-block-start: var(--space-4);
 }
-.song-text:focus { outline: none; } /* programmatic focus after unlocking only */
+.song-text:focus { outline: none; }
+/* Two-finger gestures (pinch = font size, drag = autoscroll speed) are handled in views/song-gestures.js:
+   no native pinch-zoom on the song page. Panning stays native; the A-/A+ buttons remain the accessible way. */
+.song { touch-action: pan-x pan-y; }
+.gesture-hud {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-2) var(--space-4);
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-m);
+  pointer-events: none;
+  z-index: 30;
+}
+.gesture-hud[hidden] { display: none; } /* programmatic focus after unlocking only */
 .part { margin-block: 0 1em; }
 .part-chorus {
   padding-inline-start: var(--space-3);
