@@ -194,16 +194,17 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   if (reading.length) panel.append(group('Displej', ...reading));
   panel.append(speedGroup);
 
-  // YouTube (online only)
+  // YouTube: "Video" section under the text (online only, hidden otherwise)
   const ytUrl = safeHttpUrl(song.youtube);
-  let yt = null;
+  let videoSection = null;
   if (ytUrl) {
-    yt = el('a', 'tool-link', 'YouTube');
+    videoSection = el('section', 'song-video');
+    const yt = el('a', 'tool-link', 'Přehrát na YouTube');
     yt.href = ytUrl;
     yt.target = '_blank';
     yt.rel = 'noopener noreferrer';
-    panel.append(yt);
-    const syncOnline = () => { yt.hidden = !navigator.onLine; };
+    videoSection.append(el('h2', 'song-video-title', 'Video'), yt);
+    const syncOnline = () => { videoSection.hidden = !navigator.onLine; };
     syncOnline();
     listen(window, 'online', syncOnline);
     listen(window, 'offline', syncOnline);
@@ -218,7 +219,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   panel.append(closeTools);
   // click on the backdrop (the dialog element itself) closes it
   toolbar.addEventListener('click', (e) => { if (e.target === toolbar) toolbar.close(); });
-  root.append(songArt(id, { plants: false }), header, textArea, toolbar);
+  root.append(songArt(id, { plants: false }), header, textArea, ...(videoSection ? [videoSection] : []), toolbar);
 
   function renderSections(sections) {
     const frag = document.createDocumentFragment();

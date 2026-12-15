@@ -630,6 +630,9 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   min-block-size: var(--tap-target);
 }
 .tool-link[hidden] { display: none; }
+.song-video { margin-block: var(--space-4) 0; }
+.song-video[hidden] { display: none; }
+.song-video-title { margin: 0; font-size: 1rem; color: var(--text-muted); }
 .tools-close { align-self: flex-end; }
 @media (forced-colors: active) {
   .tool-btn[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; }
