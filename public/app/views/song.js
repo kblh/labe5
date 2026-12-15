@@ -167,7 +167,10 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const bigger = button(CONTROLS.bigger);
   const sample = el('p', 'font-sample', 'Ukázka textu');
   sample.setAttribute('aria-hidden', 'true');
-  panel.append(group('Zobrazení', sample, chordsBtn, smaller, bigger));
+  const fontOut = el('output', 'transpose-value font-value');
+  fontOut.setAttribute('aria-live', 'polite');
+  fontOut.setAttribute('aria-label', 'Velikost písma');
+  panel.append(group('Zobrazení', sample, chordsBtn, smaller, fontOut, bigger));
 
   // reading helpers: autoscroll
   const reading = [];
@@ -346,6 +349,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   });
   const syncFont = () => {
     root.style.setProperty('--song-font-size', `${fontSize}px`);
+    fontOut.textContent = `${fontSize} px`;
     smaller.setAttribute('aria-disabled', String(fontSize <= FONT_SIZE_MIN));
     bigger.setAttribute('aria-disabled', String(fontSize >= FONT_SIZE_MAX));
   };

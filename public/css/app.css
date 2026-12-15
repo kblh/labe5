@@ -622,6 +622,7 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.font-value { min-inline-size: 5ch; }
 .key-shift { margin: 0; flex-basis: 100%; font-variant-numeric: tabular-nums; }
 .key-shift[hidden] { display: none; }
 .font-sample { margin: 0; flex-basis: 100%; font-size: var(--song-font-size, 20px); line-height: 1.3; color: var(--text); }
