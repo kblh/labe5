@@ -21,7 +21,7 @@ import { renderLine } from '../ui/chord-line.js';
 import { frame } from '../ui/frame.js';
 import { songArt } from '../ui/art.js';
 import { icon } from '../ui/icons.js';
-import { songViewModel, stepTranspose, safeHttpUrl, CONTROLS } from './song-model.js';
+import { songViewModel, stepTranspose, safeHttpUrl, youtubeId, CONTROLS } from './song-model.js';
 
 export { songViewModel } from './song-model.js';
 
@@ -194,16 +194,32 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   if (reading.length) panel.append(group('Displej', ...reading));
   panel.append(speedGroup);
 
-  // YouTube: "Video" section under the text (online only, hidden otherwise)
+  // YouTube: "Video" section under the text with the embedded player (online only, hidden otherwise).
+  // Hidden section + loading="lazy" means the iframe is not fetched while offline or before it is scrolled to.
   const ytUrl = safeHttpUrl(song.youtube);
   let videoSection = null;
   if (ytUrl) {
     videoSection = el('section', 'song-video');
-    const yt = el('a', 'tool-link', 'Přehrát na YouTube');
-    yt.href = ytUrl;
-    yt.target = '_blank';
-    yt.rel = 'noopener noreferrer';
-    videoSection.append(el('h2', 'song-video-title', 'Video'), yt);
+    videoSection.append(el('h2', 'song-video-title', 'Video'));
+    const ytId = youtubeId(ytUrl);
+    if (ytId) {
+      const frameBox = el('div', 'song-video-frame');
+      const player = el('iframe');
+      player.src = `https://www.youtube-nocookie.com/embed/${ytId}`;
+      player.title = `Video: ${song.title ?? ''}`;
+      player.loading = 'lazy';
+      player.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      player.allowFullscreen = true;
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+      frameBox.append(player);
+      videoSection.append(frameBox);
+    } else {
+      const yt = el('a', 'tool-link', 'Přehrát na YouTube');
+      yt.href = ytUrl;
+      yt.target = '_blank';
+      yt.rel = 'noopener noreferrer';
+      videoSection.append(yt);
+    }
     const syncOnline = () => { videoSection.hidden = !navigator.onLine; };
     syncOnline();
     listen(window, 'online', syncOnline);

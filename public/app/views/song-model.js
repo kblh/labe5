@@ -106,3 +106,17 @@ export function safeHttpUrl(s) {
     return null;
   }
 }
+
+// The 11-character video ID of a YouTube watch / youtu.be / embed URL, else null (used to build the embed URL).
+export function youtubeId(s) {
+  const href = safeHttpUrl(s);
+  if (!href) return null;
+  const u = new URL(href);
+  const host = u.hostname.replace(/^(www|m)\./, '');
+  let id = null;
+  if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = u.pathname === '/watch' ? u.searchParams.get('v') : /^\/(?:embed|shorts)\/([^/]+)/.exec(u.pathname)?.[1] ?? null;
+  }
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
+}

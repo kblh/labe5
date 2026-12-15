@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { songViewModel, stepTranspose, safeHttpUrl, PARSE_ERROR } from '../public/app/views/song-model.js';
+import { songViewModel, stepTranspose, safeHttpUrl, youtubeId, PARSE_ERROR } from '../public/app/views/song-model.js';
 
 const song = (o = {}) => ({ id: 's', title: 'Píseň', authors: [], tags: [], ...o });
 const chordsOf = (m) => m.sections.flatMap((s) => (s.lines ?? []).flat().map((g) => g.chord).filter(Boolean));
@@ -119,6 +119,17 @@ test('safeHttpUrl accepts only http(s)', () => {
   assert.equal(safeHttpUrl('http://youtu.be/abc'), 'http://youtu.be/abc');
   for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'youtube.com/x', '', null, undefined, 42, '//x.cz']) {
     assert.equal(safeHttpUrl(bad), null, `value ${String(bad)}`);
+  }
+});
+
+test('youtubeId extracts the 11-char ID from YouTube URLs only', () => {
+  const id = '70QfHtKdh_0';
+  assert.equal(youtubeId(`https://www.youtube.com/watch?v=${id}`), id);
+  assert.equal(youtubeId(`https://youtube.com/watch?v=${id}&t=5s`), id);
+  assert.equal(youtubeId(`https://youtu.be/${id}?si=x`), id);
+  assert.equal(youtubeId(`https://www.youtube.com/embed/${id}`), id);
+  for (const bad of ['https://example.com/watch?v=70QfHtKdh_0', 'https://www.youtube.com/watch?v=short', 'https://www.youtube.com/watch', 'javascript:alert(1)', '', null, undefined]) {
+    assert.equal(youtubeId(bad), null, `value ${String(bad)}`);
   }
 });
 
