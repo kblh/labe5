@@ -17,13 +17,27 @@ Zpracuje složku `labe5-data/Clippings/` (stránky s písničkami uložené Web 
    - Načti ho přes `parseClipping` (`scripts/lib/clipping.js`) → `{title, source, author, body}`. Bez frontmatteru je `title` i `author` `null` a `body` je celý soubor.
    - **Vytáhni jen písničku** (text s akordy) z `body`. Tělo stránky může obsahovat navigaci, reklamy, komentáře, jiné písničky; vezmi jen text písničky. **Nic neopravuj ani nepřepisuj**, jen vyřízni. Výřez ulož do dočasného souboru (např. `/tmp/clip-song.txt`).
    - **Název a autor:** z frontmatteru (`title`, `author`), jinak ze stránky. Název očisti jen od zjevného doplňku webu (např. „– akordy"), jinak ho nech. Není-li to jasné, zeptej se uživatele.
+   - **Video:** před zařazením dohledej YouTube video (viz „Video" níže) a případně ho předej jako `--youtube`.
    - **Zařaď:**
      ```
-     node scripts/add-song.js --title "Název" --author "Jméno" --source "<source>" --file /tmp/clip-song.txt
+     node scripts/add-song.js --title "Název" --author "Jméno" --source "<source>" [--youtube "<url>"] --file /tmp/clip-song.txt
      ```
    - **Úspěch** (skript skončil s kódem 0) → clip smaž (`rm`) a dočasný soubor také. Nahlas i případné `issues` a `new author` (viz `labe5-add`); `ambiguous B` se bere jako české B (= Bb), neptej se na něj, jen to uveď. Jen když uživatel předem řekl, že jde o mezinárodní zápis (B = H), řiď se `labe5-add`; clip se smaže i tak, upozornění jsou jen informace pro uživatele.
    - **Chyba** (skript vyhodil chybu, např. duplicita podle `source` nebo názvu a autora) → **clip ponech** a uveď důvod.
-4. **Shrň:** co se zařadilo (slug, počet problémů a jejich druhy), co se přeskočilo a proč, noví autoři (u `ambiguous B` jen poznámka, že se počítá s českým B). Doporuč `npm run seal` a `npm run build`.
+4. **Shrň:** co se zařadilo (slug, počet problémů a jejich druhy, zda má video), co se přeskočilo a proč, noví autoři (u `ambiguous B` jen poznámka, že se počítá s českým B). Doporuč `npm run seal` a `npm run build`.
+
+## Video
+
+Ke každé zařazované písni dohledej YouTube video a předej ho `add-song` jako `--youtube`.
+
+- **Hledání:** `WebSearch` s `allowed_domains: ["youtube.com"]`, `mode: "standard"`, dotaz `<autor> <název>`. Nejdřív zkus jednu variantu; teprve když nic nesedí, ještě jednu s jiným zněním (např. bez „The", s původním názvem písně).
+- **ID bere jen z výsledků hledání**, nikdy z paměti ani odhadem. Formát: `https://www.youtube.com/watch?v=<11 znaků>` (`^https://www.youtube.com/watch\?v=[\w-]{11}$`). Z odkazů typu `music.youtube.com`, `m.youtube.com` nebo se seznamem vytáhni jen ID a slož z něj tento tvar.
+- **Co vybrat:** nahrávku, kterou skutečně hraje autor písně (preferuj studiovou/oficiální/Topic, pak živou). Nevybírej cover, karaoke, tutoriál, video jen s akordy, instrumentálku ani jiného interpreta.
+- **Nejistota = bez videa.** Když název videa neodpovídá písni nebo autorovi, nebo se nedá poznat, o koho jde, video nepřidávej. Bez autora video nehledej.
+- **Duplicity:** stejné video ID nesmí mít jiná píseň (`grep -r <id> labe5-data/songs-src`); při shodě video nepřidávej.
+- **Chyba hledání** (limit, výpadek) nesmí zablokovat zařazení: zařaď bez videa a uveď to v souhrnu.
+- **Písně, které už v databázi jsou** a nemají video, tímto krokem neřeš; to je samostatná úloha („doplň videa pro zbylé písně").
+- **Do souhrnu** napiš u každé písně přidané video (ID) nebo „bez videa" s důvodem; u nejistých výběrů (živá verze, interpret potvrzený jen popisem) to poznamenej, aby je uživatel mohl zkontrolovat.
 
 ## Doporučená šablona Web Clipperu
 
@@ -38,6 +52,6 @@ Zpracuje složku `labe5-data/Clippings/` (stránky s písničkami uložené Web 
 
 ## Pozor
 
-- Žádný commit, žádné gesto, žádné dlouhé citace.
+- Žádný commit, žádné gesto, žádné dlouhé citace. Video ID jen z výsledků hledání.
 - Clip smaž **až po úspěšném** `add-song`; při chybě ho nech.
 - `labe5-data/Clippings/` je gitignorované; nespouštěj nic proti jiné složce.
