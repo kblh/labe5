@@ -739,3 +739,7 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
   }
 }
 
+
+/* Home: "Poslední přidané" */
+.home-recent { margin-block-end: var(--space-3); }
+.home-recent[hidden] { display: none; }

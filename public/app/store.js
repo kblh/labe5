@@ -50,6 +50,7 @@ export function buildStore(data) {
     songsOfTag: id => byTag.get(id) ?? [],
     playlistsOf: songId => plOfSong.get(songId) ?? [],
     authorsOf: song => (song?.authors ?? []).map(id => authorById.get(id)).filter(Boolean),
+    recentSongs: () => (data.recent ?? []).map(id => songById.get(id)).filter(Boolean),
     songsOfPlaylist: id => (playlistById.get(id)?.songs ?? []).map(sid => songById.get(sid)).filter(Boolean),
   };
 }

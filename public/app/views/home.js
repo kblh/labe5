@@ -10,6 +10,7 @@ import { songArt } from '../ui/art.js';
 import { buildHash } from '../router.js';
 import { plural } from '../text.js';
 import { icon } from '../ui/icons.js';
+import { groupTitle } from '../ui/group-title.js';
 import { renderSongList } from '../ui/song-list.js';
 import { favoriteAuthorsEl } from '../ui/favorite-authors.js';
 import { homeModel } from './home-model.js';
@@ -67,11 +68,20 @@ export function renderHome({ store, query, texts, navigate }) {
   const results = el('div', 'home-results');
   const fav = favoriteAuthorsEl(store);
   if (fav) root.append(fav);
-  root.append(statusBar, results);
+  const recent = el('section', 'home-recent');
+  recent.setAttribute('aria-labelledby', 'home-recent-title');
+  const recentTitle = groupTitle('Poslední přidané', 2);
+  recentTitle.id = 'home-recent-title';
+  const recentList = el('div');
+  recent.append(recentTitle, recentList);
+  const recentSongs = store.recentSongs();
+  if (recentSongs.length) recentList.append(renderSongList([{ key: '_recent', label: '', songs: recentSongs }], store, { showHeadings: false }));
+  root.append(recent, statusBar, results);
 
   function update(nextQuery, nextTexts) {
     state = { query: nextQuery ?? {}, texts: nextTexts === undefined ? state.texts : nextTexts };
     const m = homeModel({ store, query: state.query, texts: state.texts });
+    recent.hidden = !recentSongs.length || m.q.trim() !== '' || m.letter !== null;
     radios.get(m.mode).checked = true;
     const s = statusText(m);
     if (status.textContent !== s) status.textContent = s;

@@ -5,6 +5,7 @@ import { loadAll } from './lib/entity-file.js';
 import { readSalt } from './lib/keys.js';
 import { validate } from './lib/validate.js';
 import { buildData } from './lib/build-data.js';
+import { recentSongIds } from './lib/recent.js';
 import { buildPrecache } from './lib/precache.js';
 import { renderSw } from './lib/sw-template.js';
 import { toB64 } from '../public/app/crypto.js';
@@ -22,6 +23,8 @@ export function build({ dataDir = 'labe5-data', out = 'public/data.json' } = {})
     return { ok: false, errors: [e.message] };
   }
   const data = buildData(entities, { salt });
+  // Not part of buildData (pure, hashed): derived from git history, so it must not affect meta.hash.
+  data.recent = recentSongIds(dataDir, new Set(data.songs.map((x) => x.id)));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
   const publicDir = dirname(out);
