@@ -32,3 +32,14 @@ test('single bare root only at start of block before text', () => {
 test('lone bare root between lyric lines is a chord when the song has other chords', () => {
   assert.equal(importSong('Am      F\nLala nad horou\nD\nPlout po nebi\n').text, '[Ami]Lala nad[F] horou\n[D]Plout po nebi');
 });
+
+test('a chord line left as text is reported as stray-chord, never silently', () => {
+  const { text, issues } = importSong('Ve snu\nA\nbylo jaro\n');
+  assert.equal(text, 'Ve snu\nA\nbylo jaro');
+  assert.deepEqual(issues.map((i) => [i.kind, i.line]), [['stray-chord', 2]]);
+});
+
+test('clean import has no stray-chord or untransposable issues', () => {
+  const { issues } = importSong('Am      F\nLala nad horou\nD\nPlout po nebi\n');
+  assert.deepEqual(issues.filter((i) => i.kind === 'stray-chord' || i.kind === 'untransposable'), []);
+});

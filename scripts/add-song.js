@@ -34,6 +34,11 @@ try {
   const counts = new Map();
   for (const i of r.issues) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
   for (const [kind, n] of counts) console.log(`  ${kind}: ${n}`);
+  // chords that will not transpose: list the source line numbers (never the text) so they can be checked
+  for (const kind of ['stray-chord', 'untransposable']) {
+    const at = r.issues.filter((i) => i.kind === kind && i.line).map((i) => i.line);
+    if (at.length) console.log(`  ${kind} lines (in the input): ${at.join(', ')}`);
+  }
   if (r.ambiguousB) console.log('ambiguous B');
   for (const a of r.newAuthors) console.log(`new author: ${a}`);
 } catch (e) {

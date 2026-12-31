@@ -22,6 +22,7 @@ Přidá jednu písničku do `labe5-data/` přes `scripts/add-song.js`. Soubory n
    (nebo text na stdin: `node scripts/add-song.js … < /tmp/song.txt`). Vypíše `added <slug> (N issues)`, druhy problémů, `ambiguous B` a `new author: …`.
 6. **Nahlas uživateli:**
    - slug a počet problémů s jejich druhy (`mid-word`, `overhang`, `tablature`, `unparsable` …) a že text je potřeba případně zkontrolovat v `labe5-data/songs-src/<slug>.md`;
+   - **stray-chord / untransposable:** řádek akordů zůstal jako text, nebo se akord nedá transponovat. Skript vypíše čísla řádků ve vstupu. Uveď je zvlášť a výrazně a řekni, že se ta místa netranspozují a je potřeba je opravit ve vstupu; `songs-src` ručně neupravuj.
    - **ambiguous B:** píseň používá `B` bez `H`. Počítá se s českým B (= Bb), takže se **neptej** a nic neupravuj; stačí zmínit, že to tak je. Pokud uživatel předem řekl, že vstup je v mezinárodním zápisu (B = H), pak (a jen tehdy) `B` ve zdroji převeď na `H` podle jeho pokynu;
    - **new author:** založil se nový autor podle zadaného jména; zeptej se, zda nejde o variantu známého autora (pak přidat alias do `scripts/author-aliases.json`).
 7. **Chyba** (duplicita podle `source` nebo názvu a autora, chybějící salt) → nic se nezapsalo; vysvětli a zeptej se, co dál.

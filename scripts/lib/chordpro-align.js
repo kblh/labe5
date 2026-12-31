@@ -28,7 +28,7 @@
 // a fixed run of 8 spaces (80 vs 52 word-start hits of 110 chords).
 
 import { normalizeChord, parseChord } from '../../public/app/chord/notation.js';
-import { parseSong, ChordProError } from '../../public/app/chord/chordpro.js';
+import { parseSong, transposeSong, ChordProError } from '../../public/app/chord/chordpro.js';
 
 /** @typedef {{line: number, kind: 'tablature'|'unparsable'|'overhang'|'tab-char'|'mid-word', detail: string}} Issue */
 
@@ -284,6 +284,26 @@ export function normalizeSong(text) {
   return { text: normalizeInternal(lines, issues).map((l) => l.text).join('\n'), issues };
 }
 
+// Final check of the import result: reports what would stay out of transposition.
+//  - 'stray-chord': a line outside brackets that consists only of valid chords (a chord line the converter left
+//    as text, e.g. a lone "D" in the middle of a verse without any other chord evidence);
+//  - 'untransposable': a bracketed chord that transposeSong cannot shift.
+// Reported, never changed: the source text must not be edited behind the user's back.
+function checkChords(lines, text, issues) {
+  for (const { text: t, line } of lines) {
+    if (isBlank(t) || t.includes('[') || t.includes('{')) continue;
+    const toks = t.trim().split(/\s+/);
+    if (toks.every((x) => /^[A-H]/.test(x) && parseChord(norm(x)) !== null)) {
+      issues.push({ line, kind: 'stray-chord', detail: 'line of chords left as text, it will not transpose' });
+    }
+  }
+  try {
+    transposeSong(text, 1);
+  } catch (e) {
+    issues.push({ line: 0, kind: 'untransposable', detail: redactBrackets(e.message) });
+  }
+}
+
 /** Align + normalize; the result always passes parseSong. Issue lines refer to `raw`. */
 export function importSong(raw) {
   const { lines: aligned, issues } = alignInternal(raw);
@@ -297,6 +317,7 @@ export function importSong(raw) {
     const text = lines.map((l) => l.text).join('\n');
     try {
       parseSong(text);
+      checkChords(lines, text, issues);
       return { text, issues };
     } catch (e) {
       if (!(e instanceof ChordProError)) throw e;
