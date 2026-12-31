@@ -113,7 +113,19 @@ const plainTokens = (l) => {
   return toks.every((t) => plainChord(t.tok)) ? toks : null;
 };
 
+// A plain chord line that proves the text is a chord sheet: >= 2 tokens, or one token with a suffix/bass.
+function isClearChordLine(l) {
+  const toks = plainTokens(l);
+  if (!toks) return false;
+  if (toks.length > 1) return true;
+  const p = parseChord(norm(toks[0].tok));
+  return p.quality !== '' || p.bass !== null;
+}
+
 function bracketizePlain(src) {
+  // Chord evidence elsewhere in the text (a clear plain chord line or any [chord]) lets a lone bare root
+  // in the middle of a verse count as a chord; without it "A" between lyrics stays text.
+  const hasEvidence = src.some((l) => isClearChordLine(l) || /\[[^\]]+\]/.test(l));
   return src.map((l, i) => {
     const toks = plainTokens(l);
     if (!toks) return l;
@@ -125,7 +137,7 @@ function bracketizePlain(src) {
         const prev = src[i - 1];
         const nextText = next !== undefined && !isBlank(next) && !isChordLine(next) && !isMarkerOnly(next) && !plainTokens(next);
         const prevOk = prev === undefined || isBlank(prev) || isMarkerOnly(prev);
-        if (!(nextText && prevOk)) return l;
+        if (!(nextText && (prevOk || hasEvidence))) return l;
       }
     }
     let out = '';

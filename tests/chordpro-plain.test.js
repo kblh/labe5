@@ -28,3 +28,7 @@ test('lyric lines are not misread as chords', () => {
 test('single bare root only at start of block before text', () => {
   assert.equal(importSong('G\nLala nad horou').text, '[G]Lala nad horou');
 });
+
+test('lone bare root between lyric lines is a chord when the song has other chords', () => {
+  assert.equal(importSong('Am      F\nLala nad horou\nD\nPlout po nebi\n').text, '[Ami]Lala nad[F] horou\n[D]Plout po nebi');
+});
