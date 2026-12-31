@@ -93,6 +93,15 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const root = el('article', 'song');
   root.style.setProperty('--song-font-size', `${fontSize}px`);
 
+  // Back: one step in history when the app has any (the user came from a list), else to the home page.
+  const backBtn = el('button', 'back-btn');
+  backBtn.type = 'button';
+  backBtn.append(icon('back'), el('span', null, 'Zpět'));
+  listen(backBtn, 'click', () => {
+    if (history.length > 1) history.back();
+    else location.hash = '#/';
+  });
+
   // --- header ---
   const header = el('header', 'song-header');
   const h1 = el('h1', 'song-title', song.title ?? '');
@@ -243,7 +252,7 @@ export function renderSong({ store, vault, requestUnlock, id }) {
   const hud = el('div', 'gesture-hud');
   hud.hidden = true;
   hud.setAttribute('aria-hidden', 'true');
-  root.append(songArt(id, { plants: false }), header, textArea, ...(videoSection ? [videoSection] : []), toolbar, hud);
+  root.append(backBtn, songArt(id, { plants: false }), header, textArea, ...(videoSection ? [videoSection] : []), toolbar, hud);
 
   function renderSections(sections) {
     const frag = document.createDocumentFragment();

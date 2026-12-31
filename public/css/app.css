@@ -743,3 +743,7 @@ h2 { font-size: var(--font-size-h2); font-style: italic; line-height: 1.15; }
 /* Home: "Poslední přidané" */
 .home-recent { margin-block-end: var(--space-3); }
 .home-recent[hidden] { display: none; }
+
+/* Song detail: back button above the title. */
+.back-btn { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 44px; padding-inline: var(--space-2); margin-inline-start: calc(var(--space-2) * -1); background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; }
+.back-btn:hover { text-decoration: underline; }
