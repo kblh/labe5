@@ -43,3 +43,10 @@ test('clean import has no stray-chord or untransposable issues', () => {
   const { issues } = importSong('Am      F\nLala nad horou\nD\nPlout po nebi\n');
   assert.deepEqual(issues.filter((i) => i.kind === 'stray-chord' || i.kind === 'untransposable'), []);
 });
+
+test('verse number on the chord line moves to the text line, chords are converted', () => {
+  const { text, issues } = importSong('3. Am      G\n   Lala nad horou\n');
+  assert.match(text, /\[Ami\]Lala nad\[G\] horou/);
+  assert.equal(text.startsWith('{sov}'), true);
+  assert.deepEqual(issues.filter((i) => i.kind === 'stray-chord'), []);
+});

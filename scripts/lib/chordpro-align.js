@@ -122,6 +122,23 @@ function isClearChordLine(l) {
   return p.quality !== '' || p.bass !== null;
 }
 
+// "3. Ami    G" above "   text": the verse number sits on the chord line. Move the number to the text line
+// and keep the chords at their columns, so the usual chord-line/text-line merge (and verse detection) applies.
+function moveMarkerToText(src) {
+  return src.map((l, i) => {
+    if (l.includes('[') || l.includes('{')) return l;
+    const m = marker(l);
+    if (!m || m.len >= l.length) return l;
+    const rest = l.slice(m.len);
+    const next = src[i + 1];
+    if (!plainTokens(rest) || !isClearChordLine(rest)) return l;
+    if (next === undefined || isBlank(next) || next.includes('[') || next.includes('{') || marker(next)) return l;
+    if (next.length - next.trimStart().length < m.len || plainTokens(next)) return l;
+    src[i + 1] = l.slice(0, m.len) + next.slice(m.len);
+    return ' '.repeat(m.len) + rest;
+  });
+}
+
 function bracketizePlain(src) {
   // Chord evidence elsewhere in the text (a clear plain chord line or any [chord]) lets a lone bare root
   // in the middle of a verse count as a chord; without it "A" between lyrics stays text.
@@ -161,7 +178,7 @@ function alignInternal(raw) {
       return l.replaceAll('[:', '|:').replaceAll(':]', ':|').trimEnd();
     });
 
-  const src = bracketizePlain(src0);
+  const src = bracketizePlain(moveMarkerToText(src0));
   const out = []; // {text, line}
   let open = null; // 'verse' | 'chorus'
   const emit = (text, line) => out.push({ text, line });
